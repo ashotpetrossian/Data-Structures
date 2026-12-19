@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Segment Tree animation showing bottom-up build, O(log n) point update propagating up to root, and range_sum(1, 3) demonstrating Outside, Partial, and Full-Inside query cases">
+  <defs>
+    <marker id="sg-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="sg-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="sg-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <filter id="sg-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .rng { font-size: 11px; font-weight: 700; fill: #94a3b8; text-anchor: middle; font-family: Consolas, monospace; }
+    .val { font-size: 18px; font-weight: 700; fill: #f8fafc; text-anchor: middle; font-family: Consolas, monospace; }
+    .eq  { font-size: 11px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
+    .badge { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step cycle (4 seconds per step)
+       S1 (0..16.7%):   Raw array A = [2, 5, 1, 4] in 4 leaves
+       S2 (16.7..33.3%): Build bottom-up: 2+5=7, 1+4=5, 7+5=12
+       S3 (33.3..50.0%): Point update A[2]: 1 -> 6 climbs ONLY [2] -> [2..3](10) -> [0..3](17)
+       S4 (50.0..66.7%): query(1, 3) splits PARTIAL nodes [0..3] and [0..1]
+       S5 (66.7..83.3%): The 3 real query cases: [0] OUTSIDE (skip), [1] INSIDE (5), [2..3] FULL INSIDE (10, stop early!)
+       S6 (83.3..100%):  Separate Result Box combines 5 + 10 = 15 (root stays 17!)
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    /* Internal nodes appear smoothly in Step 2 and stay built */
+    @keyframes builtVis { 0%, 15% { opacity: 0.25; } 19%, 100% { opacity: 1; } }
+    .built { animation: builtVis 24s ease-out infinite; }
+
+    /* Animated upward dash flow along amber update arrows in Step 3 (never covers text!) */
+    @keyframes updFlow {
+      0%   { stroke-dashoffset: 48; }
+      100% { stroke-dashoffset: 0;  }
+    }
+    .upd-flow { stroke-dasharray: 8 4; animation: updFlow 1.2s linear infinite; }
+
+    /* Smooth sliding trace highlight */
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #38bdf8; }
+      34%, 49% { transform: translateY(76px);  stroke: #f59e0b; }
+      51%, 65% { transform: translateY(114px); stroke: #38bdf8; }
+      67%, 82% { transform: translateY(152px); stroke: #22c55e; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      42%  { stroke-dashoffset: 517; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Segment Tree — Build, Point Update &amp; Range Query (Step by Step)</text>
+  <text x="32" y="55" class="sub">Each parent stores left + right; updates climb 1 path; queries skip outside ranges and stop early on full matches</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">Build: O(n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Ops: O(log n)</text>
+
+  <!-- Left Panel: Crisp 7-Node Segment Tree for A = [2, 5, 1, 4] -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">SEGMENT TREE OVER A[0..3]  (EVERY NODE STORES ITS RANGE SUM)</text>
+
+  <!-- Tree Edges:
+       Root [0..3]: (300, 148)
+       Mid  [0..1]: (156, 246),  [2..3]: (444, 246)
+       Leaf [0]:(88,354), [1]:(224,354), [2]:(376,354), [3]:(512,354)
+  -->
+  <g stroke="#334155" stroke-width="2.4">
+    <line x1="256" y1="176" x2="178" y2="218"/>
+    <line x1="344" y1="176" x2="422" y2="218"/>
+    <line x1="134" y1="274" x2="96"  y2="326"/>
+    <line x1="178" y1="274" x2="216" y2="326"/>
+    <line x1="422" y1="274" x2="384" y2="326"/>
+    <line x1="466" y1="274" x2="504" y2="326"/>
+  </g>
+
+  <!-- Step 2: Bottom-Up Build Arrows (leaves -> parents -> root) -->
+  <g class="st2">
+    <line x1="96"  y1="324" x2="132" y2="278" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+    <line x1="216" y1="324" x2="180" y2="278" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+    <line x1="384" y1="324" x2="420" y2="278" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+    <line x1="504" y1="324" x2="468" y2="278" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+    <line x1="184" y1="216" x2="254" y2="178" stroke="#38bdf8" stroke-width="3" marker-end="url(#sg-cyan)"/>
+    <line x1="416" y1="216" x2="346" y2="178" stroke="#38bdf8" stroke-width="3" marker-end="url(#sg-cyan)"/>
+  </g>
+
+  <!-- Step 3: Upward Point-Update Arrows ONLY along [2] -> [2..3] -> [0..3]! -->
+  <g class="st3">
+    <line x1="384" y1="324" x2="420" y2="278" stroke="#f59e0b" stroke-width="3.6" class="upd-flow" marker-end="url(#sg-amber)"/>
+    <line x1="416" y1="216" x2="346" y2="178" stroke="#f59e0b" stroke-width="3.6" class="upd-flow" marker-end="url(#sg-amber)"/>
+  </g>
+
+  <!-- Step 4 & 5: Downward Query Traversal Arrows for query(1, 3) -->
+  <g class="st4">
+    <line x1="254" y1="178" x2="182" y2="216" stroke="#38bdf8" stroke-width="3" marker-end="url(#sg-cyan)"/>
+    <line x1="346" y1="178" x2="418" y2="216" stroke="#38bdf8" stroke-width="3" marker-end="url(#sg-cyan)"/>
+    <line x1="132" y1="276" x2="98"  y2="322" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+    <line x1="180" y1="276" x2="214" y2="322" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#sg-cyan)"/>
+  </g>
+  <g class="st5">
+    <line x1="254" y1="178" x2="182" y2="216" stroke="#38bdf8" stroke-width="2.6"/>
+    <line x1="346" y1="178" x2="418" y2="216" stroke="#22c55e" stroke-width="3.4" marker-end="url(#sg-green)"/>
+    <line x1="132" y1="276" x2="98"  y2="322" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="5 3"/>
+    <line x1="180" y1="276" x2="214" y2="322" stroke="#22c55e" stroke-width="3.4" marker-end="url(#sg-green)"/>
+  </g>
+  <g class="st6">
+    <line x1="254" y1="178" x2="182" y2="216" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="346" y1="178" x2="418" y2="216" stroke="#22c55e" stroke-width="3.2"/>
+    <line x1="180" y1="276" x2="214" y2="322" stroke="#22c55e" stroke-width="3.2"/>
+  </g>
+
+  <!-- ROOT NODE [0..3] centered at (300, 148), 146x56 -->
+  <g class="built">
+    <rect x="227" y="120" width="146" height="56" rx="9" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <g class="st2"><rect x="227" y="120" width="146" height="56" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+    <g class="st3"><rect x="227" y="120" width="146" height="56" rx="9" fill="#451a03" stroke="#f59e0b" stroke-width="2.6"/></g>
+    <g class="st4"><rect x="227" y="120" width="146" height="56" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+    <text x="300" y="138" class="rng">range [0..3]</text>
+    <g class="st1"><text x="300" y="164" class="val" fill="#64748b">?</text></g>
+    <g class="st2"><text x="300" y="164" class="val" fill="#bae6fd">7 + 5 = 12</text></g>
+    <g class="st3"><text x="300" y="164" class="val" fill="#fde68a">7 + 10 = 17</text></g>
+    <g class="st4"><text x="300" y="164" class="val">17</text></g>
+    <g class="st5"><text x="300" y="164" class="val">17</text></g>
+    <g class="st6"><text x="300" y="164" class="val">17</text></g>
+  </g>
+  <g class="st4"><rect x="382" y="136" width="106" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="435" y="151" class="badge" fill="#bae6fd">PARTIAL -&gt; split</text></g>
+
+  <!-- MID-LEFT NODE [0..1] centered at (156, 246), 132x56 -->
+  <g class="built">
+    <rect x="90" y="218" width="132" height="56" rx="9" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <g class="st2"><rect x="90" y="218" width="132" height="56" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+    <g class="st4"><rect x="90" y="218" width="132" height="56" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+    <text x="156" y="236" class="rng">range [0..1]</text>
+    <g class="st1"><text x="156" y="262" class="val" fill="#64748b">?</text></g>
+    <g class="st2"><text x="156" y="262" class="val" fill="#bae6fd">2 + 5 = 7</text></g>
+    <g class="st3"><text x="156" y="262" class="val">7</text></g>
+    <g class="st4"><text x="156" y="262" class="val">7</text></g>
+    <g class="st5"><text x="156" y="262" class="val">7</text></g>
+    <g class="st6"><text x="156" y="262" class="val">7</text></g>
+  </g>
+  <g class="st4"><rect x="230" y="234" width="104" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="282" y="249" class="badge" fill="#bae6fd">PARTIAL -&gt; split</text></g>
+
+  <!-- MID-RIGHT NODE [2..3] centered at (444, 246), 132x56 -->
+  <g class="built">
+    <rect x="378" y="218" width="132" height="56" rx="9" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <g class="st2"><rect x="378" y="218" width="132" height="56" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+    <g class="st3"><rect x="378" y="218" width="132" height="56" rx="9" fill="#451a03" stroke="#f59e0b" stroke-width="2.6"/></g>
+    <g class="st5"><rect x="378" y="218" width="132" height="56" rx="9" fill="#14532d" stroke="#22c55e" stroke-width="2.8"/></g>
+    <g class="st6"><rect x="378" y="218" width="132" height="56" rx="9" fill="#14532d" stroke="#22c55e" stroke-width="2.8"/></g>
+    <text x="444" y="236" class="rng">range [2..3]</text>
+    <g class="st1"><text x="444" y="262" class="val" fill="#64748b">?</text></g>
+    <g class="st2"><text x="444" y="262" class="val" fill="#bae6fd">1 + 4 = 5</text></g>
+    <g class="st3"><text x="444" y="262" class="val" fill="#fde68a">6 + 4 = 10</text></g>
+    <g class="st4"><text x="444" y="262" class="val">10</text></g>
+    <g class="st5"><text x="444" y="262" class="val" fill="#86efac">10</text></g>
+    <g class="st6"><text x="444" y="262" class="val" fill="#86efac">10</text></g>
+  </g>
+  <!-- Crucial Segment Tree Insight Badge right under [2..3] in Step 5! -->
+  <g class="st5">
+    <rect x="348" y="280" width="192" height="24" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="444" y="296" class="badge" fill="#86efac">FULL INSIDE! Take 10 &amp; STOP</text>
+  </g>
+
+  <!-- 4 LEAVES: [0]=2, [1]=5, [2]=1->6, [3]=4 (width 94, height 54, y=326) -->
+  <!-- Leaf [0] -->
+  <rect x="41" y="326" width="94" height="54" rx="8" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <g class="st5"><rect x="41" y="326" width="94" height="54" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="5 3"/></g>
+  <text x="88" y="344" class="rng">A[0]</text><text x="88" y="369" class="val">2</text>
+  <g class="st5"><rect x="34" y="388" width="108" height="22" rx="5" fill="#450a0a" stroke="#ef4444"/><text x="88" y="403" class="badge" fill="#fca5a5">OUTSIDE -&gt; 0</text></g>
+
+  <!-- Leaf [1] -->
+  <rect x="177" y="326" width="94" height="54" rx="8" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <g class="st5"><rect x="177" y="326" width="94" height="54" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.8"/></g>
+  <g class="st6"><rect x="177" y="326" width="94" height="54" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.8"/></g>
+  <text x="224" y="344" class="rng">A[1]</text><text x="224" y="369" class="val">5</text>
+  <g class="st5"><rect x="170" y="388" width="108" height="22" rx="5" fill="#14532d" stroke="#22c55e"/><text x="224" y="403" class="badge" fill="#86efac">INSIDE -&gt; +5</text></g>
+
+  <!-- Leaf [2] (updates 1 -> 6 in Step 3!) -->
+  <rect x="329" y="326" width="94" height="54" rx="8" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <g class="st3"><rect x="329" y="326" width="94" height="54" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.8"/></g>
+  <text x="376" y="344" class="rng">A[2]</text>
+  <g class="st1"><text x="376" y="369" class="val">1</text></g>
+  <g class="st2"><text x="376" y="369" class="val">1</text></g>
+  <g class="st3"><text x="376" y="369" class="val" fill="#fde68a">1 -&gt; 6</text></g>
+  <g class="st4"><text x="376" y="369" class="val">6</text></g>
+  <g class="st5"><text x="376" y="369" class="val" fill="#64748b">6</text></g>
+  <g class="st6"><text x="376" y="369" class="val">6</text></g>
+  <g class="st5"><text x="444" y="403" class="badge" fill="#64748b">(leaves [2] &amp; [3] never visited!)</text></g>
+
+  <!-- Leaf [3] -->
+  <rect x="465" y="326" width="94" height="54" rx="8" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <text x="512" y="344" class="rng">A[3]</text>
+  <g class="st5"><text x="512" y="369" class="val" fill="#64748b">4</text></g>
+  <g class="st1"><text x="512" y="369" class="val">4</text></g>
+  <g class="st2"><text x="512" y="369" class="val">4</text></g>
+  <g class="st3"><text x="512" y="369" class="val">4</text></g>
+  <g class="st4"><text x="512" y="369" class="val">4</text></g>
+  <g class="st6"><text x="512" y="369" class="val">4</text></g>
+
+  <!-- Dedicated Query Answer Bar at bottom of canvas in Step 6 (NEVER overwrites root!) -->
+  <g class="st6">
+    <rect x="92" y="394" width="420" height="34" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+    <text x="302" y="416" class="mono" font-size="14" font-weight="700" fill="#86efac" text-anchor="middle">query(1, 3)  =  A[1] (5)  +  [2..3] (10)  =  15 !</text>
+  </g>
+
+  <!-- Update flow stays strictly along the upward edges so node labels are 100% unobstructed -->
+
+  <!-- Right Panel: Dedicated Live State & Step Trace -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE OPERATION &amp; RESULT</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">ARRAY A[0..3]</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#cbd5e1">[2, 5, 1, 4]</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#38bdf8">[2, 5, 1, 4]</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#fde68a">[2, 5, 6, 4]</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#cbd5e1">[2, 5, 6, 4]</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#cbd5e1">[2, 5, 6, 4]</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#86efac">[2, 5, 6, 4]</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">QUERY(1, 3) ANS</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#64748b">--</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#38bdf8">root = 12</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#f59e0b">root = 17</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#38bdf8">searching...</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#22c55e">5 + 10</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#22c55e">15 !</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Put A=[2,5,1,4] in leaves</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. Build: parent = left + right</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. update(2, 6): climb to root</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. query(1,3): split partials</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. Skip [0], take [1] &amp; [2..3]</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Combine: 5 + 10 = 15!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Also supports LazySegmentTree for O(log n) range_add!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Build / Partial Overlap (Recurse)</text>
+  <rect x="278" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="296" y="464" class="legend">Point Update Path (O(log n))</text>
+  <rect x="498" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="516" y="464" class="legend">Fully Inside (Take &amp; Stop)</text>
+  <rect x="708" y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="726" y="464" class="legend">Outside (Skip)</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Place input array A = [2, 5, 1, 4] into the 4 leaves — each leaf covers a single index [i..i].</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 2/6</text><text x="102" y="494" class="narr">Build bottom-up in O(n): [0..1] = 2+5 = 7, [2..3] = 1+4 = 5, and root [0..3] = 7+5 = 12.</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 3/6</text><text x="102" y="494" class="narr">update(2, 6): leaf A[2] changes 1 -&gt; 6; ONLY ancestors [2..3] (6+4=10) and [0..3] (7+10=17) recompute!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 4/6</text><text x="102" y="494" class="narr">query(1, 3) starts at root [0..3]: partial overlap -&gt; split into [0..1] (partial -&gt; split) and [2..3].</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 5/6</text><text x="102" y="494" class="narr">[0] is outside (skip!), [1] is inside (+5), and [2..3] is FULLY inside (+10 — stop without checking leaves!).</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Add the exact green nodes: 5 + 10 = 15 (matches A[1]+A[2]+A[3] = 5+6+4 = 15) in O(log n)!</text></g>
+</svg>

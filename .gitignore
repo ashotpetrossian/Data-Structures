@@ -1,0 +1,33 @@
+# Build outputs
+build/
+build-*/
+out/
+cmake-build-*/
+
+# Compiled binaries & libraries
+*.exe
+*.out
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+*.pdb
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# IDE & OS files
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

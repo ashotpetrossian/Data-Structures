@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Fenwick Tree showing binary lowest-set-bit subtraction tiling prefix [1..7] with 3 disjoint spans, followed by bit-addition update climbing from index 3 to 4 to 8">
+  <defs>
+    <marker id="fn-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="fn-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 13px; font-weight: 700; fill: #f8fafc; text-anchor: middle; font-family: Consolas, monospace; }
+    .idx { font-size: 10px; fill: #94a3b8; text-anchor: middle; font-family: Consolas, monospace; }
+    .badge { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Fenwick cycle (1 hop per step + disjoint tiling proof!) */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #38bdf8; }
+      34%, 49% { transform: translateY(76px);  stroke: #38bdf8; }
+      51%, 65% { transform: translateY(114px); stroke: #22c55e; }
+      67%, 82% { transform: translateY(152px); stroke: #f59e0b; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      60%  { stroke-dashoffset: 356; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Fenwick Tree (BIT) — Disjoint Prefix Tiling via lsb(i) = i &amp; -i</text>
+  <text x="32" y="55" class="sub">prefix_sum(7) tiles [1..7] = [1..4] + [5..6] + [7] by stripping 1-bits; add(3, +5) adds 1-bits to update ancestors</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">Build: O(n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Ops: O(log n)</text>
+
+  <!-- Left Panel: BIT Responsibility Bars -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">EACH BLOCK tree[i] SUMS THE LAST lsb(i) ELEMENTS ENDING AT i</text>
+
+  <!-- tree[8] (1..8) -->
+  <rect x="68" y="118" width="502" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <g class="st6"><rect x="68" y="118" width="502" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.6"/></g>
+  <g class="st1"><text x="319" y="141" class="val">tree[8] = 19  (covers [1..8], lsb=8)</text></g>
+  <g class="st2"><text x="319" y="141" class="val">tree[8] = 19  (covers [1..8], lsb=8)</text></g>
+  <g class="st3"><text x="319" y="141" class="val">tree[8] = 19  (covers [1..8], lsb=8)</text></g>
+  <g class="st4"><text x="319" y="141" class="val">tree[8] = 19  (covers [1..8], lsb=8)</text></g>
+  <g class="st5"><text x="319" y="141" class="val">tree[8] = 19  (covers [1..8], lsb=8)</text></g>
+  <g class="st6"><text x="319" y="141" class="val" fill="#86efac">tree[8] = 19 + 5 = 24  (updated!)</text></g>
+
+  <!-- tree[4] (1..4) -->
+  <rect x="68" y="168" width="246" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <g class="st4"><rect x="68" y="168" width="246" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.6"/></g>
+  <g class="st5"><rect x="68" y="168" width="246" height="36" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="2.6"/></g>
+  <g class="st6"><rect x="68" y="168" width="246" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/></g>
+  <g class="st1"><text x="191" y="191" class="val">tree[4] = 10  ([1..4])</text></g>
+  <g class="st2"><text x="191" y="191" class="val">tree[4] = 10  ([1..4])</text></g>
+  <g class="st3"><text x="191" y="191" class="val">tree[4] = 10  ([1..4])</text></g>
+  <g class="st4"><text x="191" y="191" class="val" fill="#86efac">tree[4] = 10  ([1..4] ✓)</text></g>
+  <g class="st5"><text x="191" y="191" class="val" fill="#fde68a">tree[4] = 10 + 5 = 15!</text></g>
+  <g class="st6"><text x="191" y="191" class="val" fill="#86efac">tree[4] = 15  ([1..4])</text></g>
+
+  <!-- tree[2] (1..2) & tree[6] (5..6) -->
+  <rect x="68"  y="218" width="118" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <text x="127" y="241" class="val">t[2] = 5</text>
+
+  <rect x="324" y="218" width="118" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <g class="st3"><rect x="324" y="218" width="118" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.6"/></g>
+  <g class="st4"><rect x="324" y="218" width="118" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/></g>
+  <text x="383" y="241" class="val">t[6] = 9</text>
+
+  <!-- Odd slots t[1], t[3], t[5], t[7] -->
+  <rect x="68"  y="268" width="54" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/><text x="95"  y="291" class="val">3</text>
+
+  <rect x="196" y="268" width="54" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <g class="st5"><rect x="196" y="268" width="54" height="36" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="2.6"/></g>
+  <g class="st6"><rect x="196" y="268" width="54" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/></g>
+  <g class="st1"><text x="223" y="291" class="val">-1</text></g>
+  <g class="st2"><text x="223" y="291" class="val">-1</text></g>
+  <g class="st3"><text x="223" y="291" class="val">-1</text></g>
+  <g class="st4"><text x="223" y="291" class="val">-1</text></g>
+  <g class="st5"><text x="223" y="291" class="val" fill="#fde68a">4</text></g>
+  <g class="st6"><text x="223" y="291" class="val" fill="#86efac">4</text></g>
+
+  <rect x="324" y="268" width="54" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/><text x="351" y="291" class="val">5</text>
+
+  <rect x="452" y="268" width="54" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+  <g class="st2"><rect x="452" y="268" width="54" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.6"/></g>
+  <g class="st3"><rect x="452" y="268" width="54" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/></g>
+  <g class="st4"><rect x="452" y="268" width="54" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/></g>
+  <text x="479" y="291" class="val">-3</text>
+
+  <!-- Clear Step-by-Step Jump Arrows -->
+  <g class="st3"><path d="M 476 266 Q 460 232 444 236" fill="none" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#fn-cyan)"/></g>
+  <g class="st4">
+    <path d="M 476 266 Q 460 232 444 236" fill="none" stroke="#22c55e" stroke-width="2.2"/>
+    <path d="M 358 216 Q 334 184 316 186" fill="none" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#fn-cyan)"/>
+  </g>
+  <g class="st5"><path d="M 223 266 Q 236 228 226 206" fill="none" stroke="#f59e0b" stroke-width="2.8" marker-end="url(#fn-amber)"/></g>
+  <g class="st6">
+    <path d="M 223 266 Q 236 228 226 206" fill="none" stroke="#22c55e" stroke-width="2.2"/>
+    <path d="M 244 166 Q 272 146 294 156" fill="none" stroke="#f59e0b" stroke-width="2.8" marker-end="url(#fn-amber)"/>
+  </g>
+
+  <!-- Disjoint Tiling Proof Bar directly above Array A in Step 4! -->
+  <g class="st4">
+    <rect x="68"  y="314" width="246" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="191" y="328" class="badge" fill="#86efac">[1..4] = 10</text>
+    <rect x="324" y="314" width="118" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="383" y="328" class="badge" fill="#86efac">[5..6] = 9</text>
+    <rect x="452" y="314" width="54"  height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="479" y="328" class="badge" fill="#86efac">[7]=-3</text>
+  </g>
+
+  <!-- 1-based Binary Index Row & Base Array A[1..8] -->
+  <text x="95"  y="356" class="idx">1 (0001)</text><text x="159" y="356" class="idx">2 (0010)</text>
+  <text x="223" y="356" class="idx">3 (0011)</text><text x="287" y="356" class="idx">4 (0100)</text>
+  <text x="351" y="356" class="idx">5 (0101)</text><text x="415" y="356" class="idx">6 (0110)</text>
+  <text x="479" y="356" class="idx">7 (0111)</text><text x="543" y="356" class="idx">8 (1000)</text>
+
+  <text x="36" y="388" class="mono" font-size="11" font-weight="700" fill="#64748b">A[]:</text>
+  <g fill="#172033" stroke="#334155" stroke-width="1.4">
+    <rect x="68"  y="368" width="54" height="28" rx="5"/><rect x="132" y="368" width="54" height="28" rx="5"/>
+    <rect x="196" y="368" width="54" height="28" rx="5"/><rect x="260" y="368" width="54" height="28" rx="5"/>
+    <rect x="324" y="368" width="54" height="28" rx="5"/><rect x="388" y="368" width="54" height="28" rx="5"/>
+    <rect x="452" y="368" width="54" height="28" rx="5"/><rect x="516" y="368" width="54" height="28" rx="5"/>
+  </g>
+  <text x="95"  y="387" class="val">3</text><text x="159" y="387" class="val">2</text>
+  <g class="st1"><text x="223" y="387" class="val">-1</text></g>
+  <g class="st2"><text x="223" y="387" class="val">-1</text></g>
+  <g class="st3"><text x="223" y="387" class="val">-1</text></g>
+  <g class="st4"><text x="223" y="387" class="val">-1</text></g>
+  <g class="st5"><rect x="196" y="368" width="54" height="28" rx="5" fill="#451a03" stroke="#f59e0b" stroke-width="2"/><text x="223" y="387" class="val" fill="#fde68a">4</text></g>
+  <g class="st6"><rect x="196" y="368" width="54" height="28" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2"/><text x="223" y="387" class="val" fill="#86efac">4</text></g>
+  <text x="287" y="387" class="val">6</text><text x="351" y="387" class="val">5</text><text x="415" y="387" class="val">4</text><text x="479" y="387" class="val">-3</text><text x="543" y="387" class="val">3</text>
+
+  <!-- Live Bit-Math Box at bottom of left panel -->
+  <rect x="68" y="406" width="502" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <g class="st1"><text x="319" y="423" class="badge" fill="#cbd5e1">Rule: tree[i] covers length lsb(i) = lowest 1-bit of i</text></g>
+  <g class="st2"><text x="319" y="423" class="badge" fill="#38bdf8">i = 7 (0111): lsb=1 -&gt; take t[7]=-3, next i = 7 - 1 = 6 (0110)</text></g>
+  <g class="st3"><text x="319" y="423" class="badge" fill="#38bdf8">i = 6 (0110): lsb=2 -&gt; take t[6]=+9, next i = 6 - 2 = 4 (0100)</text></g>
+  <g class="st4"><text x="319" y="423" class="badge" fill="#86efac">i = 4 (0100): lsb=4 -&gt; take t[4]=+10, next i = 0! Sum = -3+9+10 = 16</text></g>
+  <g class="st5"><text x="319" y="423" class="badge" fill="#fde68a">add(3, +5): 3(0011)+1=4(0100) -&gt; updates t[3](-1-&gt;4) &amp; t[4](10-&gt;15)</text></g>
+  <g class="st6"><text x="319" y="423" class="badge" fill="#86efac">4(0100)+4=8(1000) -&gt; updates t[8](19-&gt;24) — all ancestors updated!</text></g>
+
+  <!-- Right Panel: Live Binary Math & Trace -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE BINARY STEP &amp; SUM</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">CURRENT i (BIN)</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#cbd5e1">Built (n=8)</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#38bdf8">7 = 0111</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#38bdf8">6 = 0110</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#22c55e">4 = 0100</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#f59e0b">3 -&gt; 4</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#22c55e">4 -&gt; 8</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">RUNNING SUM</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#cbd5e1">total = 19</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#38bdf8">0 + (-3) = -3</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#38bdf8">-3 + 9 = 6</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">6 + 10 = 16!</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#f59e0b">delta = +5</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">total = 24!</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. O(n) build: 8 range blocks</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. qry(7): i=7 (0111) -&gt; +(-3)</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. i-=1 -&gt; i=6 (0110) -&gt; +9</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. i-=2 -&gt; i=4 (0100) -&gt; +10=16</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. add(3,+5): t[3]+=5, t[4]+=5</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. 4+lsb(4)=8 -&gt; t[8]+=5 (24)</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Only 1 array of n+1 ints — half the RAM of SegTree!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Active Query Block (i -= lsb)</text>
+  <rect x="266" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="284" y="464" class="legend">Active Update Block (i += lsb)</text>
+  <rect x="502" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="520" y="464" class="legend">Disjoint Tiled / Updated Block</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Every slot tree[i] stores the sum of lsb(i) = (i &amp; -i) elements ending at index i.</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 2/6</text><text x="102" y="494" class="narr">prefix_sum(7) Hop 1: i=7 (0111) adds tree[7] = -3 ([7..7]), strips lowest 1-bit -&gt; i = 6 (0110).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 3/6</text><text x="102" y="494" class="narr">Hop 2: i=6 (0110) adds tree[6] = 9 ([5..6]) -&gt; sum = 6, strips lowest 1-bit (2) -&gt; i = 4 (0100).</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 4/6</text><text x="102" y="494" class="narr">Hop 3: i=4 adds tree[4] = 10 ([1..4]) -&gt; 16! Notice [1..4] + [5..6] + [7] tile [1..7] cleanly!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 5/6</text><text x="102" y="494" class="narr">add(i=3, +5): updates tree[3] (-1 -&gt; 4), then adds lsb(3)=1 -&gt; i=4 updates tree[4] (10 -&gt; 15).</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Adds lsb(4)=4 -&gt; i=8 updates tree[8] (19 -&gt; 24): every span covering index 3 updated in 3 hops!</text></g>
+</svg>

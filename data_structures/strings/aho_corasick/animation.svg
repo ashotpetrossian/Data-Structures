@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Aho-Corasick Automaton animation explaining suffix failure links and dictionary links while scanning ushers in one pass">
+  <defs>
+    <marker id="ac2-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="ac2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="ac2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <filter id="ac2-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .nlbl { font-size: 13px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .elbl { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; fill: #94a3b8; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .ch { font-size: 15px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Aho-Corasick scan of "u s h e r s" */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    /* Smooth gliding state ring (never hides node labels!) */
+    @keyframes stateRing {
+      0%, 29%   { transform: translate(68px, 266px);  stroke: #38bdf8; }
+      34%       { transform: translate(174px, 358px); stroke: #38bdf8; }
+      39%       { transform: translate(294px, 358px); stroke: #38bdf8; }
+      44%, 51%  { transform: translate(414px, 358px); stroke: #22c55e; }
+      55%, 64%  { transform: translate(294px, 174px); stroke: #22c55e; } /* dict_link she -> he */
+      68%       { transform: translate(414px, 358px); stroke: #f59e0b; } /* at she reading r */
+      73%       { transform: translate(294px, 174px); stroke: #f59e0b; } /* fail jump she -> he */
+      78%, 83%  { transform: translate(414px, 174px); stroke: #38bdf8; } /* edge r -> her */
+      88%, 97%  { transform: translate(528px, 174px); stroke: #22c55e; } /* edge s -> hers */
+      100%      { transform: translate(68px, 266px);  stroke: #38bdf8; }
+    }
+    .orb { animation: stateRing 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes scanBox {
+      0%, 29%   { transform: translateX(0px);   stroke: #64748b; }
+      34%       { transform: translateX(50px);  stroke: #38bdf8; }
+      39%       { transform: translateX(100px); stroke: #38bdf8; }
+      44%, 65%  { transform: translateX(150px); stroke: #22c55e; }
+      69%, 83%  { transform: translateX(200px); stroke: #f59e0b; }
+      88%, 97%  { transform: translateX(250px); stroke: #22c55e; }
+      100%      { transform: translateX(0px);   stroke: #64748b; }
+    }
+    .scan-hl { animation: scanBox 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes m1 { 0%, 42% { opacity: 0.22; } 45%, 98% { opacity: 1; } 100% { opacity: 0.22; } }
+    @keyframes m2 { 0%, 54% { opacity: 0.22; } 57%, 98% { opacity: 1; } 100% { opacity: 0.22; } }
+    @keyframes m3 { 0%, 86% { opacity: 0.22; } 89%, 98% { opacity: 1; } 100% { opacity: 0.22; } }
+    .hit1 { animation: m1 24s ease-out infinite; }
+    .hit2 { animation: m2 24s ease-out infinite; }
+    .hit3 { animation: m3 24s ease-out infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      68%  { stroke-dashoffset: 285; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Aho–Corasick Automaton — Failure Links, Dict Links &amp; 1-Pass Scan</text>
+  <text x="32" y="55" class="sub">Failure links point to the longest valid suffix in the trie so mismatches jump sideways without rewinding the text</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">O(|T| + z)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">3 Hits Found</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">TRIE TRANSITIONS (SOLID)  +  SUFFIX FAILURE LINKS (DASHED)</text>
+
+  <!-- Step 1 Callout Explaining What Failure Links Actually Are! -->
+  <g class="st1">
+    <rect x="134" y="400" width="384" height="26" rx="6" fill="#451a03" stroke="#f59e0b"/>
+    <text x="326" y="417" class="badge" fill="#fde68a">Why fail("she")="he"? "he" is longest suffix of "she" in Trie!</text>
+  </g>
+
+  <!-- Solid Trie Edges -->
+  <g stroke="#475569" stroke-width="2.2" marker-end="url(#ac2-slate)">
+    <line x1="86"  y1="250" x2="156" y2="190"/>
+    <line x1="86"  y1="282" x2="156" y2="342"/>
+    <line x1="196" y1="174" x2="270" y2="174"/>
+    <line x1="194" y1="190" x2="274" y2="254"/>
+    <line x1="316" y1="174" x2="390" y2="174"/>
+    <line x1="436" y1="174" x2="504" y2="174"/>
+    <line x1="316" y1="266" x2="390" y2="266"/>
+    <line x1="196" y1="358" x2="270" y2="358"/>
+    <line x1="316" y1="358" x2="390" y2="358"/>
+  </g>
+  <text x="114" y="210" class="elbl">h</text><text x="114" y="328" class="elbl">s</text>
+  <text x="234" y="164" class="elbl">e</text><text x="236" y="216" class="elbl">i</text>
+  <text x="354" y="164" class="elbl">r</text><text x="470" y="164" class="elbl">s</text>
+  <text x="342" y="282" class="elbl">s</text><text x="234" y="376" class="elbl">h</text><text x="354" y="348" class="elbl">e</text>
+
+  <!-- Failure & Dict Links -->
+  <path d="M 284 336 Q 212 276 184 198" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ac2-slate)"/>
+  <path d="M 398 286 Q 302 332 198 352" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ac2-slate)"/>
+  <path d="M 404 334 Q 368 248 312 194" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#ac2-amber)"/>
+  <g class="st4"><path d="M 404 334 Q 368 248 312 194" fill="none" stroke="#22c55e" stroke-width="3.6" marker-end="url(#ac2-green)"/></g>
+  <g class="st5"><path d="M 404 334 Q 368 248 312 194" fill="none" stroke="#f59e0b" stroke-width="3.6" marker-end="url(#ac2-amber)"/></g>
+
+  <g class="st4">
+    <rect x="424" y="210" width="144" height="22" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="496" y="225" class="badge" fill="#86efac">dict_link -&gt; "he"!</text>
+  </g>
+  <g class="st5">
+    <rect x="424" y="210" width="148" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/>
+    <text x="498" y="225" class="badge" fill="#fde68a">fail('r') -&gt; he -&gt; her</text>
+  </g>
+
+  <!-- Automaton States -->
+  <circle cx="68"  cy="266" r="21" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/><text x="68"  y="271" class="nlbl">0</text>
+  <circle cx="174" cy="174" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="174" y="179" class="nlbl">h</text>
+  <circle cx="294" cy="174" r="21" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><circle cx="294" cy="174" r="16" fill="none" stroke="#86efac" stroke-width="1.2"/><text x="294" y="179" class="nlbl">he</text>
+  <circle cx="414" cy="174" r="21" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="414" y="179" class="nlbl">her</text>
+  <circle cx="528" cy="174" r="23" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><circle cx="528" cy="174" r="18" fill="none" stroke="#86efac" stroke-width="1.2"/><text x="528" y="179" class="nlbl">hers</text>
+  <circle cx="294" cy="266" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="294" y="271" class="nlbl">hi</text>
+  <circle cx="414" cy="266" r="21" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><circle cx="414" cy="266" r="16" fill="none" stroke="#86efac" stroke-width="1.2"/><text x="414" y="271" class="nlbl">his</text>
+  <circle cx="174" cy="358" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="174" y="363" class="nlbl">s</text>
+  <circle cx="294" cy="358" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="294" y="363" class="nlbl">sh</text>
+  <circle cx="414" cy="358" r="22" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><circle cx="414" cy="358" r="17" fill="none" stroke="#86efac" stroke-width="1.2"/><text x="414" y="363" class="nlbl">she</text>
+
+  <circle cx="0" cy="0" r="27" fill="none" stroke-width="3.6" filter="url(#ac2-glow)" class="orb"/>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE TEXT SCANNER:  "u s h e r s"</text>
+
+  <g class="mono" font-size="10" fill="#64748b" text-anchor="middle">
+    <text x="647" y="122">0</text><text x="697" y="122">1</text><text x="747" y="122">2</text>
+    <text x="797" y="122">3</text><text x="847" y="122">4</text><text x="897" y="122">5</text>
+  </g>
+  <g fill="#172033" stroke="#334155" stroke-width="1.5">
+    <rect x="626" y="128" width="42" height="40" rx="6"/><rect x="676" y="128" width="42" height="40" rx="6"/>
+    <rect x="726" y="128" width="42" height="40" rx="6"/><rect x="776" y="128" width="42" height="40" rx="6"/>
+    <rect x="826" y="128" width="42" height="40" rx="6"/><rect x="876" y="128" width="42" height="40" rx="6"/>
+  </g>
+  <text x="647" y="153" class="ch">u</text><text x="697" y="153" class="ch">s</text><text x="747" y="153" class="ch">h</text>
+  <text x="797" y="153" class="ch">e</text><text x="847" y="153" class="ch">r</text><text x="897" y="153" class="ch">s</text>
+
+  <rect x="624" y="126" width="46" height="44" rx="7" fill="none" stroke-width="2.8" class="scan-hl"/>
+
+  <text x="616" y="200" class="sec">MATCHES EMITTED (ZERO BACKTRACKING)</text>
+
+  <g class="hit1">
+    <rect x="616" y="212" width="312" height="46" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="630" y="232" class="mono" font-size="12" font-weight="700" fill="#86efac">1. "she"  @ [1, 4)</text>
+    <text x="630" y="249" class="mono" font-size="10.5" fill="#cbd5e1">Direct terminal state hit on 'e'</text>
+  </g>
+  <g class="hit2">
+    <rect x="616" y="268" width="312" height="46" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="630" y="288" class="mono" font-size="12" font-weight="700" fill="#86efac">2. "he"   @ [2, 4)</text>
+    <text x="630" y="305" class="mono" font-size="10.5" fill="#fde68a">Suffix hit via dict_link(she -&gt; he)!</text>
+  </g>
+  <g class="hit3">
+    <rect x="616" y="324" width="312" height="46" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="630" y="344" class="mono" font-size="12" font-weight="700" fill="#86efac">3. "hers" @ [2, 6)</text>
+    <text x="630" y="361" class="mono" font-size="10.5" fill="#cbd5e1">After fail(she-&gt;he) + edges 'r','s'!</text>
+  </g>
+
+  <rect x="616" y="384" width="312" height="44" rx="8" fill="#111827" stroke="#334155"/>
+  <text x="772" y="403" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#bae6fd">BFS builds fail_link &amp; dict_link in O(sum |P|)</text>
+  <text x="772" y="420" text-anchor="middle" class="mono" font-size="10" fill="#94a3b8">Every text character read exactly ONCE!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <circle cx="36" cy="460" r="6" fill="#38bdf8"/><text x="48" y="464" class="legend">Active State Ring</text>
+  <rect x="176" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="194" y="464" class="legend">Failure Link (Longest Suffix)</text>
+  <rect x="388" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="406" y="464" class="legend">Dict Link / Emitted Match</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 1/6</text><text x="102" y="494" class="narr">Build Trie for {"he","she","his","hers"} + BFS failure links (e.g., fail("she") = "he", its longest suffix).</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 2/6</text><text x="102" y="494" class="narr">Read 'u': no 'u' edge from root 0 -&gt; stay at state 0 and advance text scanner to index 1.</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 3/6</text><text x="102" y="494" class="narr">Scan 's' -&gt; 'h' -&gt; 'e': state glides 0 -&gt; s -&gt; sh -&gt; she and emits Match #1: "she" at [1, 4)!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 4/6</text><text x="102" y="494" class="narr">Follow green dict_link("she") -&gt; "he" without moving scanner: emits overlapping Match #2: "he" [2, 4)!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 5/6</text><text x="102" y="494" class="narr">Read 'r': no 'r' from "she" -&gt; amber fail link reuses suffix "he", then edge 'r' enters "her"!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Read 's': "her" --s--&gt; "hers" emits Match #3: "hers" [2, 6). All 3 hits found in 1 linear pass!</text></g>
+</svg>

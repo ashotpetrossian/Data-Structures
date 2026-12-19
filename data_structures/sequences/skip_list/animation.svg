@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Skip List animation showing the live comparison rule if next less than target move RIGHT else drop DOWN across 4 express lanes">
+  <defs>
+    <marker id="sl2-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <filter id="sl2-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 13px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .lvl { font-size: 11px; font-weight: 700; font-family: Consolas, monospace; fill: #94a3b8; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step staircase search with explicit live decision rule! */
+    @keyframes runFrame {
+      0%, 5%    { transform: translate(84px, 146px);  stroke: #38bdf8; }
+      13%, 17%  { transform: translate(208px, 146px); stroke: #38bdf8; } /* S1: 6 lt 19 -> RIGHT */
+      24%, 32%  { transform: translate(208px, 218px); stroke: #f59e0b; } /* S2: null -> DROP L2 */
+      38%, 49%  { transform: translate(332px, 218px); stroke: #f59e0b; } /* S3: 12 lt 19 -> RIGHT, 25 gt 19 -> DROP L1 */
+      55%, 65%  { transform: translate(394px, 290px); stroke: #f59e0b; } /* S4: 17 lt 19 -> RIGHT, 25 gt 19 -> DROP L0 */
+      72%, 81%  { transform: translate(394px, 362px); stroke: #38bdf8; } /* S5: on L0 at 17, next=19! */
+      87%, 97%  { transform: translate(456px, 362px); stroke: #22c55e; } /* S6: FOUND 19! */
+      100%      { transform: translate(84px, 146px);  stroke: #38bdf8; }
+    }
+    .runner { animation: runFrame 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes drawTrail {
+      0%, 5%    { stroke-dashoffset: 600; }
+      13%, 17%  { stroke-dashoffset: 476; }
+      24%, 32%  { stroke-dashoffset: 404; }
+      38%, 49%  { stroke-dashoffset: 280; }
+      55%, 65%  { stroke-dashoffset: 146; }
+      72%, 81%  { stroke-dashoffset: 74;  }
+      87%, 97%  { stroke-dashoffset: 0;   }
+      100%      { stroke-dashoffset: 600; }
+    }
+    .trail { stroke-dasharray: 600; animation: drawTrail 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #38bdf8; }
+      17%, 32% { transform: translateY(38px);  stroke: #f59e0b; }
+      34%, 49% { transform: translateY(76px);  stroke: #f59e0b; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #38bdf8; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #38bdf8; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      55%  { stroke-dashoffset: 400; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Skip List — Express Lanes &amp; Live Decision Rule (Target = 19)</text>
+  <text x="32" y="55" class="sub">Simple rule at every node: if next &lt; target, jump RIGHT across express lane; otherwise DROP down one level</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">E[Ops]: O(log n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Target = 19</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">4-LEVEL EXPRESS LANES  (SKIPPING HALF THE REMAINING KEYS PER LEVEL)</text>
+
+  <text x="32" y="150" class="lvl">L3</text><text x="32" y="222" class="lvl">L2</text>
+  <text x="32" y="294" class="lvl">L1</text><text x="32" y="366" class="lvl">L0</text>
+
+  <!-- Vertical Towers -->
+  <g stroke="#1e293b" stroke-width="3">
+    <line x1="84"  y1="146" x2="84"  y2="362"/><line x1="208" y1="146" x2="208" y2="362"/>
+    <line x1="332" y1="218" x2="332" y2="362"/><line x1="394" y1="290" x2="394" y2="362"/>
+    <line x1="526" y1="218" x2="526" y2="362"/>
+  </g>
+
+  <!-- Directed Forward Lane Arrows -->
+  <g stroke="#475569" stroke-width="2" marker-end="url(#sl2-slate)">
+    <line x1="104" y1="146" x2="184" y2="146"/>
+    <line x1="104" y1="218" x2="184" y2="218"/><line x1="228" y1="218" x2="308" y2="218"/><line x1="352" y1="218" x2="502" y2="218"/>
+    <line x1="104" y1="290" x2="184" y2="290"/><line x1="228" y1="290" x2="308" y2="290"/><line x1="352" y1="290" x2="370" y2="290"/><line x1="414" y1="290" x2="502" y2="290"/>
+    <line x1="104" y1="362" x2="122" y2="362"/><line x1="166" y1="362" x2="184" y2="362"/><line x1="228" y1="362" x2="246" y2="362"/>
+    <line x1="290" y1="362" x2="308" y2="362"/><line x1="352" y1="362" x2="370" y2="362"/><line x1="414" y1="362" x2="432" y2="362"/><line x1="476" y1="362" x2="502" y2="362"/>
+  </g>
+
+  <!-- Animated Staircase Trail -->
+  <path d="M 84 146 L 208 146 L 208 218 L 332 218 L 332 290 L 394 290 L 394 362 L 456 362"
+        fill="none" stroke="#38bdf8" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" class="trail"/>
+
+  <!-- Bumpers per step (cleanly tucked between levels with zero box overlap) -->
+  <g class="st2"><rect x="242" y="135" width="132" height="22" rx="5" fill="#450a0a" stroke="#ef4444"/><text x="308" y="150" class="badge" fill="#fca5a5">next=null -&gt; DROP!</text></g>
+  <g class="st3"><rect x="366" y="174" width="124" height="22" rx="5" fill="#450a0a" stroke="#ef4444"/><text x="428" y="189" class="badge" fill="#fca5a5">25 &gt; 19 -&gt; DROP!</text></g>
+  <g class="st4"><rect x="394" y="244" width="124" height="22" rx="5" fill="#450a0a" stroke="#ef4444"/><text x="456" y="259" class="badge" fill="#fca5a5">25 &gt; 19 -&gt; DROP!</text></g>
+
+  <!-- Tower Cells -->
+  <g fill="#172033" stroke="#64748b" stroke-width="1.6">
+    <rect x="64" y="130" width="40" height="32" rx="6"/><rect x="64" y="202" width="40" height="32" rx="6"/><rect x="64" y="274" width="40" height="32" rx="6"/><rect x="64" y="346" width="40" height="32" rx="6"/>
+  </g>
+  <text x="84" y="151" class="val">H</text><text x="84" y="223" class="val">H</text><text x="84" y="295" class="val">H</text><text x="84" y="367" class="val">H</text>
+  <rect x="126" y="346" width="40" height="32" rx="6" fill="#172033" stroke="#475569" stroke-width="1.5"/><text x="146" y="367" class="val">3</text>
+  <g fill="#172033" stroke="#475569" stroke-width="1.6">
+    <rect x="188" y="130" width="40" height="32" rx="6"/><rect x="188" y="202" width="40" height="32" rx="6"/><rect x="188" y="274" width="40" height="32" rx="6"/><rect x="188" y="346" width="40" height="32" rx="6"/>
+  </g>
+  <text x="208" y="151" class="val">6</text><text x="208" y="223" class="val">6</text><text x="208" y="295" class="val">6</text><text x="208" y="367" class="val">6</text>
+  <rect x="250" y="346" width="40" height="32" rx="6" fill="#172033" stroke="#475569" stroke-width="1.5"/><text x="270" y="367" class="val">9</text>
+  <g fill="#172033" stroke="#475569" stroke-width="1.6">
+    <rect x="312" y="202" width="40" height="32" rx="6"/><rect x="312" y="274" width="40" height="32" rx="6"/><rect x="312" y="346" width="40" height="32" rx="6"/>
+  </g>
+  <text x="332" y="223" class="val">12</text><text x="332" y="295" class="val">12</text><text x="332" y="367" class="val">12</text>
+  <g fill="#172033" stroke="#475569" stroke-width="1.6">
+    <rect x="374" y="274" width="40" height="32" rx="6"/><rect x="374" y="346" width="40" height="32" rx="6"/>
+  </g>
+  <text x="394" y="295" class="val">17</text><text x="394" y="367" class="val">17</text>
+  <rect x="436" y="346" width="40" height="32" rx="6" fill="#172033" stroke="#475569" stroke-width="1.6"/>
+  <g class="st6"><rect x="436" y="346" width="40" height="32" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.6"/></g>
+  <text x="456" y="367" class="val">19</text>
+  <g fill="#172033" stroke="#475569" stroke-width="1.6">
+    <rect x="506" y="202" width="40" height="32" rx="6"/><rect x="506" y="274" width="40" height="32" rx="6"/><rect x="506" y="346" width="40" height="32" rx="6"/>
+  </g>
+  <text x="526" y="223" class="val">25</text><text x="526" y="295" class="val">25</text><text x="526" y="367" class="val">25</text>
+
+  <!-- Glowing Halo Runner -->
+  <rect x="-23" y="-19" width="46" height="38" rx="8" fill="none" stroke-width="3.4" filter="url(#sl2-glow)" class="runner"/>
+
+  <!-- Live Decision Rule Bar at bottom of left panel! -->
+  <rect x="46" y="394" width="510" height="34" rx="7" fill="#111827" stroke="#334155"/>
+  <g class="st1"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#38bdf8">Rule check at L3: next=6 &lt; 19  -&gt;  JUMP RIGHT (skipped 3!)</text></g>
+  <g class="st2"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#fde68a">Rule check at L3: next=null  -&gt;  DROP DOWN to L2 at node 6</text></g>
+  <g class="st3"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#fde68a">At L2: 12 &lt; 19 (RIGHT, skipped 9!), then 25 &gt; 19 -&gt; DROP L1</text></g>
+  <g class="st4"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#fde68a">At L1: 17 &lt; 19 (RIGHT), then 25 &gt; 19 -&gt; DROP to base L0</text></g>
+  <g class="st5"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#38bdf8">At L0 (node 17): inspect next = 19 -&gt; exact match candidate!</text></g>
+  <g class="st6"><text x="301" y="415" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#86efac">MATCH 19 FOUND! 4 forward hops instead of 6 linear scans!</text></g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE SEARCH REGISTERS &amp; TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">DECISION</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#38bdf8">RIGHT -&gt;</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">DROP v</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">RIGHT, DROP</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">RIGHT, DROP</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#38bdf8">STEP L0</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#22c55e">FOUND 19!</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">FORWARD HOPS</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#38bdf8">1 (H-&gt;6)</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#f59e0b">1 (at 6)</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#f59e0b">2 (6-&gt;12)</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#f59e0b">3 (12-&gt;17)</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#38bdf8">3 -&gt; 4</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="19" font-weight="700" fill="#22c55e">4 (vs 6!)</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. L3: 6 &lt; 19 -&gt; jump H -&gt; 6</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. L3: next=null -&gt; drop to L2</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. L2: 6-&gt;12, 25&gt;19 -&gt; drop L1</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. L1: 12-&gt;17, 25&gt;19 -&gt; drop L0</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. L0: peek next=19 (== target)</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Match 19 in 4 express hops!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Powers Redis ZSETs &amp; LevelDB — zero rotations!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Express-Lane Forward Trail</text>
+  <rect x="242" y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="260" y="464" class="legend">Overshoot / Null Bumper (Drop Level)</text>
+  <rect x="518" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="536" y="464" class="legend">Target Found on L0</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 1/6</text><text x="102" y="494" class="narr">Top lane L3: 6 &lt; 19 -&gt; jump right H -&gt; 6, skipping over 3 completely!</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 2/6</text><text x="102" y="494" class="narr">At (6, L3), next is null -&gt; cannot go further right, so drop down to (6, L2).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 3/6</text><text x="102" y="494" class="narr">Lane L2: 12 &lt; 19 -&gt; leap 6 -&gt; 12 (skipping 9!), then peek 25 &gt; 19 -&gt; drop to L1.</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">Lane L1: 17 &lt; 19 -&gt; move 12 -&gt; 17, then peek 25 &gt; 19 -&gt; drop down to base lane L0.</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 5/6</text><text x="102" y="494" class="narr">Base lane L0: 17 is the predecessor of target 19 — one step checks next = 19!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Target 19 found in O(log n) expected hops — zero rebalancing rotations required!</text></g>
+</svg>

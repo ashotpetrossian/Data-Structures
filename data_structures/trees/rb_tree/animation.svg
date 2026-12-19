@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Red-Black Tree animation showing explicit black-height verification, Case 1 Red-Uncle recoloring, Case 2 Triangle rotation, and Case 3 Line rotation with color swap">
+  <defs>
+    <marker id="rb2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="rb2-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .nlbl { font-size: 14px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Red-Black animation with smooth color morphing and motion */
+    @keyframes pos10 {
+      0%, 48%  { transform: translate(276px, 144px); }
+      52%, 81% { transform: translate(234px, 134px); }
+      85%, 97% { transform: translate(260px, 142px); }
+      100%     { transform: translate(276px, 144px); }
+    }
+    @keyframes pos5 {
+      0%, 48%  { transform: translate(178px, 232px); }
+      52%, 81% { transform: translate(144px, 214px); }
+      85%, 97% { transform: translate(152px, 232px); }
+      100%     { transform: translate(178px, 232px); }
+    }
+    @keyframes pos20 {
+      0%, 48%  { transform: translate(374px, 232px); }
+      52%, 81% { transform: translate(324px, 214px); }
+      85%, 97% { transform: translate(320px, 322px); }
+      100%     { transform: translate(374px, 232px); }
+    }
+    @keyframes pos25 {
+      0%, 14%  { opacity: 0; transform: translate(470px, 370px) scale(0.5); }
+      18%, 48% { opacity: 1; transform: translate(450px, 320px) scale(1); }
+      52%, 65% { opacity: 1; transform: translate(414px, 294px) scale(1); }
+      69%, 81% { opacity: 1; transform: translate(486px, 372px) scale(1); }
+      85%, 97% { opacity: 1; transform: translate(484px, 322px) scale(1); }
+      100%     { opacity: 0; transform: translate(470px, 370px) scale(0.5); }
+    }
+    @keyframes pos22 {
+      0%, 48%  { opacity: 0; transform: translate(326px, 410px) scale(0.5); }
+      52%, 65% { opacity: 1; transform: translate(340px, 372px) scale(1); }
+      69%, 81% { opacity: 1; transform: translate(404px, 294px) scale(1); }
+      85%, 97% { opacity: 1; transform: translate(402px, 232px) scale(1); }
+      100%     { opacity: 0; transform: translate(326px, 410px) scale(0.5); }
+    }
+
+    .n10 { animation: pos10 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n5  { animation: pos5  24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n20 { animation: pos20 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n25 { animation: pos25 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n22 { animation: pos22 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes col5 {
+      0%, 31%  { fill: #991b1b; stroke: #f87171; }
+      35%, 97% { fill: #1e293b; stroke: #cbd5e1; }
+      100%     { fill: #991b1b; stroke: #f87171; }
+    }
+    @keyframes col20 {
+      0%, 31%  { fill: #991b1b; stroke: #f87171; }
+      35%, 81% { fill: #1e293b; stroke: #cbd5e1; }
+      85%, 97% { fill: #991b1b; stroke: #f87171; }
+      100%     { fill: #991b1b; stroke: #f87171; }
+    }
+    @keyframes col22 {
+      0%, 81%  { fill: #991b1b; stroke: #f87171; }
+      85%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #991b1b; stroke: #f87171; }
+    }
+    @keyframes col10 {
+      0%, 31%  { fill: #1e293b; stroke: #cbd5e1; }
+      34%      { fill: #7f1d1d; stroke: #fbbf24; }
+      38%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #cbd5e1; }
+    }
+    .k5  { animation: col5  24s ease-in-out infinite; }
+    .k20 { animation: col20 24s ease-in-out infinite; }
+    .k22 { animation: col22 24s ease-in-out infinite; }
+    .k10 { animation: col10 24s ease-in-out infinite; }
+
+    @keyframes e1 { 0%, 14% { opacity: 1; } 17%, 98% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes e2 { 0%, 17% { opacity: 0; } 20%, 31% { opacity: 1; } 34%, 100% { opacity: 0; } }
+    @keyframes e3 { 0%, 34% { opacity: 0; } 37%, 48% { opacity: 1; } 51%, 100% { opacity: 0; } }
+    @keyframes e4 { 0%, 51% { opacity: 0; } 54%, 65% { opacity: 1; } 68%, 100% { opacity: 0; } }
+    @keyframes e5 { 0%, 68% { opacity: 0; } 71%, 81% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    @keyframes e6 { 0%, 84% { opacity: 0; } 87%, 97% { opacity: 1; } 100% { opacity: 0; } }
+
+    .eg1 { animation: e1 24s linear infinite; }
+    .eg2 { animation: e2 24s linear infinite; }
+    .eg3 { animation: e3 24s linear infinite; }
+    .eg4 { animation: e4 24s linear infinite; }
+    .eg5 { animation: e5 24s linear infinite; }
+    .eg6 { animation: e6 24s linear infinite; }
+
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #22c55e; }
+      17%, 32% { transform: translateY(38px);  stroke: #f59e0b; }
+      34%, 49% { transform: translateY(76px);  stroke: #a855f7; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #38bdf8; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #22c55e; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #22c55e; }
+      42%  { stroke-dashoffset: 517; stroke: #a855f7; }
+      75%  { stroke-dashoffset: 223; stroke: #38bdf8; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Red-Black Tree — All 3 Fixup Cases &amp; Black-Height Proof</text>
+  <text x="32" y="55" class="sub">Checks uncle color after Red-Red conflict: Red Uncle recolors (0 rot); Black NIL Uncle rotates into balanced bh=2</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">h &lt;= 2 log2(n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">&lt;= 2 rotations</text>
+
+  <!-- Left Panel: Live RB Tree + Black-Height Proof Bar -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">LIVE RED-BLACK TREE  (RULE: EVERY ROOT-&gt;NIL PATH HAS SAME BLACK COUNT)</text>
+
+  <g class="eg1">
+    <line x1="276" y1="144" x2="178" y2="232" stroke="#64748b" stroke-width="2.6"/>
+    <line x1="276" y1="144" x2="374" y2="232" stroke="#64748b" stroke-width="2.6"/>
+    <rect x="116" y="370" width="368" height="26" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="387" class="badge" fill="#86efac">Every path counts 1 Black node (10) -&gt; bh = 1 ✓</text>
+  </g>
+
+  <g class="eg2">
+    <line x1="276" y1="144" x2="178" y2="232" stroke="#a855f7" stroke-width="2.6" stroke-dasharray="5 3"/>
+    <line x1="276" y1="144" x2="374" y2="232" stroke="#64748b" stroke-width="2.6"/>
+    <line x1="374" y1="232" x2="450" y2="320" stroke="#f59e0b" stroke-width="3.6"/>
+    <rect x="122" y="264" width="112" height="21" rx="4" fill="#3b0764" stroke="#a855f7"/><text x="178" y="278" class="badge" fill="#e9d5ff">Uncle 5 = RED!</text>
+    <rect x="336" y="352" width="168" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="420" y="367" class="badge" fill="#fde68a">CONFLICT: 20(R) -&gt; 25(R)</text>
+  </g>
+
+  <g class="eg3">
+    <line x1="276" y1="144" x2="178" y2="232" stroke="#a855f7" stroke-width="2.8"/>
+    <line x1="276" y1="144" x2="374" y2="232" stroke="#a855f7" stroke-width="2.8"/>
+    <line x1="374" y1="232" x2="450" y2="320" stroke="#22c55e" stroke-width="2.6"/>
+    <rect x="114" y="372" width="372" height="26" rx="6" fill="#3b0764" stroke="#a855f7"/>
+    <text x="300" y="389" class="badge" fill="#e9d5ff">Case 1: 5 &amp; 20 flip BLACK, root stays BLACK -&gt; bh = 2!</text>
+  </g>
+
+  <g class="eg4">
+    <line x1="234" y1="134" x2="144" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="234" y1="134" x2="324" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="324" y1="214" x2="414" y2="294" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="414" y1="294" x2="340" y2="372" stroke="#f59e0b" stroke-width="3.4"/>
+    <line x1="324" y1="214" x2="270" y2="268" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 3"/>
+    <rect x="242" y="268" width="56" height="20" rx="4" fill="#0f172a" stroke="#64748b"/><text x="270" y="282" class="badge" fill="#94a3b8">NIL (B)</text>
+    <path d="M 358 342 A 48 48 0 0 1 434 274" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#rb2-amber)"/>
+    <rect x="434" y="344" width="138" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="503" y="359" class="badge" fill="#fde68a">Case 2: R-Rot(25)</text>
+  </g>
+
+  <g class="eg5">
+    <line x1="234" y1="134" x2="144" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="234" y1="134" x2="324" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="324" y1="214" x2="404" y2="294" stroke="#38bdf8" stroke-width="3"/>
+    <line x1="404" y1="294" x2="486" y2="372" stroke="#f59e0b" stroke-width="3.2"/>
+    <path d="M 426 266 A 76 76 0 0 0 332 182" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#rb2-cyan)"/>
+    <rect x="112" y="366" width="224" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="224" y="381" class="badge" fill="#bae6fd">Case 3: L-Rot(20) + Swap 22(B)/20(R)</text>
+  </g>
+
+  <g class="eg6">
+    <line x1="260" y1="142" x2="152" y2="232" stroke="#22c55e" stroke-width="2.6"/>
+    <line x1="260" y1="142" x2="402" y2="232" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="402" y1="232" x2="320" y2="322" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="402" y1="232" x2="484" y2="322" stroke="#22c55e" stroke-width="2.8"/>
+    <rect x="86" y="384" width="428" height="28" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="402" class="badge" fill="#86efac">Check bh: 10(B)-&gt;5(B)=2  |  10(B)-&gt;22(B)-&gt;20(R)=2  |  10(B)-&gt;22(B)-&gt;25(R)=2 ✓</text>
+  </g>
+
+  <!-- Persistent Nodes -->
+  <g class="n10"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k10"/><text x="0" y="5" class="nlbl">10</text></g>
+  <g class="n5"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k5"/><text x="0" y="5" class="nlbl">5</text></g>
+  <g class="n20"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k20"/><text x="0" y="5" class="nlbl">20</text></g>
+  <g class="n25"><circle cx="0" cy="0" r="22" fill="#991b1b" stroke="#f87171" stroke-width="2.6"/><text x="0" y="5" class="nlbl">25</text></g>
+  <g class="n22"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k22"/><text x="0" y="5" class="nlbl">22</text></g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE INVARIANTS &amp; FIXUP TRACE</text>
+
+  <rect x="616" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="665" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">BLACK-HT</text>
+  <g class="st1"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">1</text></g>
+  <g class="st2"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">1</text></g>
+  <g class="st3"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#a855f7">2</text></g>
+  <g class="st4"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">2</text></g>
+  <g class="st5"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#38bdf8">2</text></g>
+  <g class="st6"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">2 ✓</text></g>
+
+  <rect x="723" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="772" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">RECOLORS</text>
+  <g class="st1"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st2"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st3"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#a855f7">2</text></g>
+  <g class="st4"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#a855f7">2</text></g>
+  <g class="st5"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#a855f7">2</text></g>
+  <g class="st6"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">4</text></g>
+
+  <rect x="830" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="879" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">ROTATIONS</text>
+  <g class="st1"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st2"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st3"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st4"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st5"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#38bdf8">1</text></g>
+  <g class="st6"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">2</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Valid RB: 10(B), 5(R), 20(R)</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. ins(25) -&gt; Red-Red, Red Uncle</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. Case 1: Recolor 5,20 -&gt; B</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. ins(22) -&gt; Black NIL Triangle</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. Case 2: Right-Rotate(25)</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Case 3: L-Rot(20) + Swap B/R</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Why std::map uses RB: max 2 rot insert, 3 delete!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <circle cx="36" cy="460" r="6" fill="#991b1b" stroke="#f87171" stroke-width="1.5"/><text x="48" y="464" class="legend">Red Node</text>
+  <circle cx="136" cy="460" r="6" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/><text x="148" y="464" class="legend">Black Node</text>
+  <rect x="242" y="455" width="12" height="10" rx="2" fill="#a855f7"/><text x="260" y="464" class="legend">Case 1 Recolor</text>
+  <rect x="380" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="398" y="464" class="legend">Red-Red Conflict / Pivot</text>
+  <rect x="578" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="596" y="464" class="legend">Uniform Black-Height Verified</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 1/6</text><text x="102" y="494" class="narr">Valid Red-Black Tree: Black root 10 with Red children 5 and 20 — every path has black-height = 1.</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 2/6</text><text x="102" y="494" class="narr">insert(25) enters Red under 20(R): Red-Red conflict! Check Uncle 5 -&gt; RED (triggers Case 1).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#3b0764"/><text x="58" y="494" class="badge" fill="#e9d5ff">Step 3/6</text><text x="102" y="494" class="narr">Case 1 pushes blackness down: 5 &amp; 20 flip Black (root stays Black). 0 rotations, bh rises 1 -&gt; 2!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">insert(22) creates Red-Red conflict (25 -&gt; 22) with Black NIL uncle in a Triangle (Case 2).</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 5/6</text><text x="102" y="494" class="narr">Case 2: Right-Rotate(25) straightens 20 -&gt; 22 -&gt; 25 into a line ready for Case 3.</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Case 3: Left-Rotate(20) + swap colors (22=Black, 20=Red) — all root-to-NIL paths have bh = 2!</text></g>
+</svg>

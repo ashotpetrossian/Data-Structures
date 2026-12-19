@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step MRU Queue animation showing fetch(2) arcing element 2 to tail leaving a tombstone, a second fetch(2) using Fenwick prefix sums to skip the tombstone and find 3, and compaction packing live elements left">
+  <defs>
+    <marker id="mq2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <marker id="mq2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <filter id="mq2-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 15px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .idx { font-size: 10.5px; font-family: Consolas, monospace; fill: #94a3b8; text-anchor: middle; }
+    .bit { font-size: 13px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step MRU Queue story (ONE clean fetch at a time — showing tombstone skip!):
+       Slots x-centers: s0=84, s1=146, s2=208, s3=270, s4=332, s5=394, s6=456, s7=518, y=224
+       S1: Init [1, 2, 3, 4], BIT=[1,1,1,1,0,0,0,0], tail=4
+       S2: fetch(2) #1 Locate: BIT prefix sums [1, 2*] -> 2nd live item is at s[1] (val=2)!
+       S3: fetch(2) #1 Move: Tile 2 arcs s[1] -> s[4], leaving X tombstone at s[1], tail=5!
+       S4: fetch(2) #2 SKIP TOMBSTONE! BIT prefix sums [1, 1(skip 0!), 2*] -> lands on s[2] (val=3)!
+       S5: fetch(2) #2 Move: Tile 3 arcs s[2] -> s[5], leaving X tombstone at s[2], tail=6!
+       S6: compact(): slides live tiles [1, 4, 2, 3] cleanly left into s[0..3], wipes tombstones!
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    /* Persistent Physical Element Tiles (1, 2, 3, 4) — ONE moves at a time, then clean compact slide! */
+    /* Tile 1 stays at s[0](84,224) the whole time! */
+    /* Tile 4 slides s[3](270,224) -> s[1](146,224) on compact (Step 6)! */
+    @keyframes moveT4 {
+      0%, 82%   { transform: translate(270px, 224px); }
+      88%, 97%  { transform: translate(146px, 224px); }
+      100%      { transform: translate(270px, 224px); }
+    }
+    /* Tile 2 arcs s[1](146,224) -> s[4](332,224) in Step 3, then slides -> s[2](208,224) in Step 6! */
+    @keyframes moveT2 {
+      0%, 32%   { transform: translate(146px, 224px); }
+      37%       { transform: translate(239px, 148px); }
+      42%, 82%  { transform: translate(332px, 224px); }
+      88%, 97%  { transform: translate(208px, 224px); }
+      100%      { transform: translate(146px, 224px); }
+    }
+    /* Tile 3 arcs s[2](208,224) -> s[5](394,224) in Step 5, then slides -> s[3](270,224) in Step 6! */
+    @keyframes moveT3 {
+      0%, 66%   { transform: translate(208px, 224px); }
+      71%       { transform: translate(301px, 148px); }
+      76%, 82%  { transform: translate(394px, 224px); }
+      88%, 97%  { transform: translate(270px, 224px); }
+      100%      { transform: translate(208px, 224px); }
+    }
+
+    .tile4 { animation: moveT4 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .tile2 { animation: moveT2 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .tile3 { animation: moveT3 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes colT2 {
+      0%, 15%  { fill: #0c4a6e; stroke: #38bdf8; }
+      18%, 32% { fill: #451a03; stroke: #f59e0b; }
+      36%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes colT3 {
+      0%, 49%  { fill: #0c4a6e; stroke: #38bdf8; }
+      52%, 65% { fill: #451a03; stroke: #f59e0b; }
+      69%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    .k2 { animation: colT2 24s ease-in-out infinite; }
+    .k3 { animation: colT3 24s ease-in-out infinite; }
+
+    /* Sliding TAIL pointer */
+    @keyframes moveTail {
+      0%, 34%   { transform: translateX(0px); }   /* s[4] */
+      41%, 68%  { transform: translateX(62px); }  /* s[5] */
+      75%, 82%  { transform: translateX(124px); } /* s[6] */
+      88%, 97%  { transform: translateX(0px); }   /* reset s[4] */
+      100%      { transform: translateX(0px); }
+    }
+    .tail-ptr { animation: moveTail 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #f59e0b; }
+      34%, 49% { transform: translateY(76px);  stroke: #22c55e; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #22c55e; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      50%  { stroke-dashoffset: 446; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">MRU Queue — Why Fenwick Tree? Skipping Tombstones in O(log n)</text>
+  <text x="32" y="55" class="sub">Moves fetched items to tail leaving tombstones; BIT prefix sums skip dead slots in O(log n) until O(n) compaction</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">fetch: O(log n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Unlimited ops</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">SLOTS[0..7] + FENWICK OCCUPANCY BIT  (1 = LIVE, 0 = TOMBSTONE)</text>
+
+  <!-- Step Callout Banners above slots -->
+  <g class="st2"><rect x="68"  y="120" width="276" height="24" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="206" y="136" class="badge" fill="#fde68a">fetch(2): BIT sum 1+1 = 2 -&gt; pos = s[1]!</text></g>
+  <g class="st3">
+    <path d="M 146 196 Q 239 124 332 194" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#mq2-green)"/>
+    <rect x="168" y="114" width="144" height="22" rx="5" fill="#14532d" stroke="#22c55e"/><text x="240" y="129" class="badge" fill="#86efac">Move 2 -&gt; s[4], mark X!</text>
+  </g>
+  <g class="st4"><rect x="64"  y="120" width="328" height="24" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="228" y="136" class="badge" fill="#fde68a">fetch(2) #2: 1 + 0(skip!) + 1 = 2 -&gt; s[2] (val 3)!</text></g>
+  <g class="st5">
+    <path d="M 208 196 Q 301 124 394 194" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#mq2-green)"/>
+    <rect x="230" y="114" width="144" height="22" rx="5" fill="#14532d" stroke="#22c55e"/><text x="302" y="129" class="badge" fill="#86efac">Move 3 -&gt; s[5], mark X!</text>
+  </g>
+  <g class="st6"><rect x="128" y="120" width="344" height="24" rx="6" fill="#14532d" stroke="#22c55e"/><text x="300" y="136" class="badge" fill="#86efac">compact() slides live [1, 4, 2, 3] left -&gt; s[0..3]!</text></g>
+
+  <g class="idx">
+    <text x="84"  y="186">s[0]</text><text x="146" y="186">s[1]</text><text x="208" y="186">s[2]</text><text x="270" y="186">s[3]</text>
+    <text x="332" y="186">s[4]</text><text x="394" y="186">s[5]</text><text x="456" y="186">s[6]</text><text x="518" y="186">s[7]</text>
+  </g>
+
+  <text x="38" y="229" class="mono" font-size="10.5" font-weight="700" fill="#64748b">VAL</text>
+  <g fill="#111827" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3">
+    <rect x="58"  y="201" width="52" height="46" rx="7"/><rect x="120" y="201" width="52" height="46" rx="7"/>
+    <rect x="182" y="201" width="52" height="46" rx="7"/><rect x="244" y="201" width="52" height="46" rx="7"/>
+    <rect x="306" y="201" width="52" height="46" rx="7"/><rect x="368" y="201" width="52" height="46" rx="7"/>
+    <rect x="430" y="201" width="52" height="46" rx="7"/><rect x="492" y="201" width="52" height="46" rx="7"/>
+  </g>
+
+  <!-- Tombstones -->
+  <g class="st3"><rect x="120" y="201" width="52" height="46" rx="7" fill="#450a0a" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/><text x="146" y="230" class="val" fill="#fca5a5">X</text></g>
+  <g class="st4"><rect x="120" y="201" width="52" height="46" rx="7" fill="#450a0a" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/><text x="146" y="230" class="val" fill="#fca5a5">X</text></g>
+  <g class="st5">
+    <rect x="120" y="201" width="52" height="46" rx="7" fill="#450a0a" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/><text x="146" y="230" class="val" fill="#fca5a5">X</text>
+    <rect x="182" y="201" width="52" height="46" rx="7" fill="#450a0a" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/><text x="208" y="230" class="val" fill="#fca5a5">X</text>
+  </g>
+
+  <!-- Persistent Physical Tiles -->
+  <g transform="translate(84, 224)"><rect x="-26" y="-23" width="52" height="46" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="0" y="6" class="val">1</text></g>
+  <g class="tile4"><rect x="-26" y="-23" width="52" height="46" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="0" y="6" class="val">4</text></g>
+  <g class="tile2" filter="url(#mq2-glow)"><rect x="-26" y="-23" width="52" height="46" rx="7" stroke-width="2.4" class="k2"/><text x="0" y="6" class="val">2</text></g>
+  <g class="tile3" filter="url(#mq2-glow)"><rect x="-26" y="-23" width="52" height="46" rx="7" stroke-width="2.4" class="k3"/><text x="0" y="6" class="val">3</text></g>
+
+  <!-- Sliding TAIL badge -->
+  <g class="tail-ptr">
+    <rect x="308" y="256" width="48" height="18" rx="4" fill="#172033" stroke="#f59e0b"/>
+    <text x="332" y="269" class="badge" fill="#fde68a">tail</text>
+  </g>
+
+  <!-- Fenwick BIT Row -->
+  <line x1="28" y1="290" x2="574" y2="290" stroke="#1e293b" stroke-width="1.4"/>
+  <text x="32" y="312" class="sec">FENWICK BIT OCCUPANCY  &amp;  LIVE PREFIX SUMS</text>
+  <text x="38" y="346" class="mono" font-size="10.5" font-weight="700" fill="#64748b">BIT</text>
+
+  <g fill="#172033" stroke="#334155" stroke-width="1.4">
+    <rect x="58"  y="326" width="52" height="32" rx="5"/><rect x="120" y="326" width="52" height="32" rx="5"/>
+    <rect x="182" y="326" width="52" height="32" rx="5"/><rect x="244" y="326" width="52" height="32" rx="5"/>
+    <rect x="306" y="326" width="52" height="32" rx="5"/><rect x="368" y="326" width="52" height="32" rx="5"/>
+    <rect x="430" y="326" width="52" height="32" rx="5"/><rect x="492" y="326" width="52" height="32" rx="5"/>
+  </g>
+
+  <g class="st1">
+    <text x="84" y="347" class="bit" fill="#38bdf8">1</text><text x="146" y="347" class="bit" fill="#38bdf8">1</text><text x="208" y="347" class="bit" fill="#38bdf8">1</text><text x="270" y="347" class="bit" fill="#38bdf8">1</text>
+    <text x="332" y="347" class="bit" fill="#475569">0</text><text x="394" y="347" class="bit" fill="#475569">0</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#94a3b8">Logical queue: [1, 2, 3, 4]  |  prefix sums: [1, 2, 3, 4]</text>
+  </g>
+  <g class="st2">
+    <rect x="120" y="326" width="52" height="32" rx="5" fill="#451a03" stroke="#f59e0b" stroke-width="2"/>
+    <text x="84" y="347" class="bit" fill="#38bdf8">1</text><text x="146" y="347" class="bit" fill="#fde68a">1*</text><text x="208" y="347" class="bit" fill="#38bdf8">1</text><text x="270" y="347" class="bit" fill="#38bdf8">1</text>
+    <text x="332" y="347" class="bit" fill="#475569">0</text><text x="394" y="347" class="bit" fill="#475569">0</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#fde68a">lower_bound(2): 1 + 1 = 2 at s[1] -&gt; returns val 2!</text>
+  </g>
+  <g class="st3">
+    <rect x="120" y="326" width="52" height="32" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="306" y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="84" y="347" class="bit" fill="#38bdf8">1</text><text x="146" y="347" class="bit" fill="#fca5a5">0</text><text x="208" y="347" class="bit" fill="#38bdf8">1</text><text x="270" y="347" class="bit" fill="#38bdf8">1</text>
+    <text x="332" y="347" class="bit" fill="#86efac">1</text><text x="394" y="347" class="bit" fill="#475569">0</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#86efac">Logical queue is now [1, 3, 4, 2] — 0 array shifts!</text>
+  </g>
+  <g class="st4">
+    <rect x="120" y="326" width="52" height="32" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.6"/>
+    <rect x="182" y="326" width="52" height="32" rx="5" fill="#451a03" stroke="#f59e0b" stroke-width="2.2"/>
+    <text x="84" y="347" class="bit" fill="#38bdf8">1</text><text x="146" y="347" class="bit" fill="#fca5a5">0</text><text x="208" y="347" class="bit" fill="#fde68a">1*</text><text x="270" y="347" class="bit" fill="#38bdf8">1</text>
+    <text x="332" y="347" class="bit" fill="#86efac">1</text><text x="394" y="347" class="bit" fill="#475569">0</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#fde68a">prefix sums: [1, 1 (tombstone!), 2*] -&gt; skips s[1], finds 3!</text>
+  </g>
+  <g class="st5">
+    <rect x="120" y="326" width="52" height="32" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.6"/>
+    <rect x="182" y="326" width="52" height="32" rx="5" fill="#450a0a" stroke="#ef4444" stroke-width="1.8"/>
+    <rect x="368" y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="84" y="347" class="bit" fill="#38bdf8">1</text><text x="146" y="347" class="bit" fill="#fca5a5">0</text><text x="208" y="347" class="bit" fill="#fca5a5">0</text><text x="270" y="347" class="bit" fill="#38bdf8">1</text>
+    <text x="332" y="347" class="bit" fill="#86efac">1</text><text x="394" y="347" class="bit" fill="#86efac">1</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#86efac">Logical queue is now [1, 4, 2, 3]; tail = 6 (compacts at 8)</text>
+  </g>
+  <g class="st6">
+    <rect x="58"  y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="120" y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="182" y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="244" y="326" width="52" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="84" y="347" class="bit" fill="#86efac">1</text><text x="146" y="347" class="bit" fill="#86efac">1</text><text x="208" y="347" class="bit" fill="#86efac">1</text><text x="270" y="347" class="bit" fill="#86efac">1</text>
+    <text x="332" y="347" class="bit" fill="#475569">0</text><text x="394" y="347" class="bit" fill="#475569">0</text><text x="456" y="347" class="bit" fill="#475569">0</text><text x="518" y="347" class="bit" fill="#475569">0</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#86efac">Compacted! Tombstones cleared, tail reset to 4 -&gt; unlimited fetches!</text>
+  </g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE QUEUE STATE &amp; TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">LOGICAL ORDER</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#38bdf8">[1, 2, 3, 4]</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#f59e0b">[1, 2*, 3, 4]</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#22c55e">[1, 3, 4, 2]</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#f59e0b">[1, 3*, 4, 2]</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#22c55e">[1, 4, 2, 3]</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#22c55e">[1, 4, 2, 3]</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">TAIL / TOMBSTONES</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#cbd5e1">4 / 0 X</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">4 / 0 X</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#ef4444">5 / 1 X</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">5 / 1 X</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#ef4444">6 / 2 X</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#22c55e">4 / 0 X!</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Init [1,2,3,4], cap=2n=8</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. fetch(2): BIT finds s[1]=2</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. Move 2-&gt;s[4], tombstone s[1]</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. fetch(2) #2: SKIPS s[1]-&gt;s[2]</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. Move 3-&gt;s[5], tombstone s[2]</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. compact(): pack [1,4,2,3]!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Reuses FenwickTree::lower_bound — O(log n)!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Live Slot (bit = 1)</text>
+  <rect x="206" y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="224" y="464" class="legend">Tombstone Slot (bit = 0, skipped!)</text>
+  <rect x="466" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="484" y="464" class="legend">Moved to Tail / Compacted</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Initialize [1, 2, 3, 4] in buffer cap = 2n = 8; Fenwick BIT marks live slots [1,1,1,1,0,0,0,0].</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 2/6</text><text x="102" y="494" class="narr">fetch(2): Fenwick binary lifting finds the 2nd live slot (prefix sum = 2) at s[1] (val = 2).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 3/6</text><text x="102" y="494" class="narr">Tile 2 arcs to tail s[4] and marks s[1] as a tombstone (bit 1 -&gt; 0) — zero array shifting!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">Second fetch(2): BIT sums 1 + 0(skip!) + 1 = 2 -&gt; SKIPS tombstone s[1] and lands on s[2] (val 3)!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 5/6</text><text x="102" y="494" class="narr">Tile 3 arcs to s[5] leaving tombstone s[2] — logical queue is now [1, 4, 2, 3]!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">When tail reaches cap, compact() slides live items [1,4,2,3] left &amp; rebuilds BIT in O(n) amortized!</text></g>
+</svg>

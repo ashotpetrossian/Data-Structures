@@ -1,0 +1,100 @@
+name: Data-Structures CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-build-and-test:
+    name: C++23 Build & GoogleTest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build All 13 Test Suites
+        run: cmake --build build --config Release --parallel
+
+      - name: Run GoogleTest via CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  cpp-asan-ubsan:
+    name: C++23 ASan + UBSan (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure with ASan + UBSan
+        run: >
+          cmake -B build-san
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+
+      - name: Build Sanitized Suites
+        run: cmake --build build-san --parallel
+
+      - name: Run Sanitized Tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build-san --output-on-failure
+
+  python-tests-and-svgs:
+    name: Python 3 Unittests, Visualizer & SVG Validation (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run All 13 Python Unittest Suites, Visualizer Tests & Validate SVGs
+        shell: bash
+        run: |
+          run_py() {
+            if [[ "${RUNNER_OS}" == "Linux" ]] && command -v xvfb-run >/dev/null 2>&1; then
+              xvfb-run -a python "$@"
+            else
+              python "$@"
+            fi
+          }
+          run_py - <<'PY'
+          import pathlib, subprocess, sys, xml.etree.ElementTree as ET
+
+          dirs = sorted(p.parent for p in pathlib.Path("data_structures").rglob("animation.svg"))
+          assert len(dirs) == 13, f"Expected 13 data structure directories, found {len(dirs)}"
+
+          for d in dirs:
+              ET.parse(d / "animation.svg")
+              proc = subprocess.run(
+                  [sys.executable, "-m", "unittest", "discover", "-s", str(d), "-v"],
+                  check=False,
+              )
+              if proc.returncode != 0:
+                  sys.exit(proc.returncode)
+
+          vis_proc = subprocess.run(
+              [sys.executable, "-m", "unittest", "discover", "-s", "tree_visualizer", "-v"],
+              check=False,
+          )
+          if vis_proc.returncode != 0:
+              sys.exit(vis_proc.returncode)
+
+          print(f"All {len(dirs)} Python suites, tree_visualizer tests, and SVGs passed!")
+          PY

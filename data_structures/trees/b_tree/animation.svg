@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step B-Tree t=2 animation showing proactive split before insertion, key comparison routing, median promotion, and uniform leaf depth">
+  <defs>
+    <marker id="bt2-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="bt2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <marker id="bt2-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .klbl { font-size: 14px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .badge { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step B-Tree story showing Split FIRST, then Route and Place!
+       S1: Full leaf [10 | 20 | 30] (3/3 keys)
+       S2: ins(40) Part A -> Split full root FIRST! 20 lifts to root, [10] and [30] separate!
+       S3: ins(40) Part B -> Route 40 > 20 down right arrow into [30 | 40]!
+       S4: ins(50) -> Right leaf fills [30 | 40 | 50] (3/3 FULL!)
+       S5: ins(60) -> Proactive split lifts 40 into root [20 | 40], routes 60 > 40 into [50 | 60]!
+       S6: Root [20|40|60] splits on ins(90) -> height grows UPWARD 2 -> 3, all leaves depth 3!
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #f59e0b; }
+      17%, 32% { transform: translateY(38px);  stroke: #22c55e; }
+      34%, 49% { transform: translateY(76px);  stroke: #38bdf8; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #22c55e; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #f59e0b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #f59e0b; }
+      50%  { stroke-dashoffset: 446; stroke: #38bdf8; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">B-Tree (t = 2) — Proactive Split First, Then Route &amp; Insert</text>
+  <text x="32" y="55" class="sub">Full pages (3 keys) split BEFORE inserting so a parent always has room; tree only grows upward from the root</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">O(t log_t n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">t=2 (1..3 keys)</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">PARTITIONED DISK PAGES  (MAX = 2t - 1 = 3 KEYS PER PAGE)</text>
+
+  <!-- Step 1: Full root leaf [10 | 20 | 30] -->
+  <g class="st1">
+    <rect x="210" y="218" width="180" height="44" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.4"/>
+    <line x1="270" y1="218" x2="270" y2="262" stroke="#f59e0b" stroke-width="1.5"/>
+    <line x1="330" y1="218" x2="330" y2="262" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="240" y="245" class="klbl">10</text>
+    <text x="300" y="245" class="klbl" fill="#fde68a">20</text>
+    <text x="360" y="245" class="klbl">30</text>
+    <path d="M 300 212 L 300 164" stroke="#22c55e" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#bt2-green)"/>
+    <rect x="176" y="134" width="248" height="24" rx="5" fill="#14532d" stroke="#22c55e"/><text x="300" y="150" class="badge" fill="#86efac">Next: ins(40) -&gt; Split FULL root FIRST!</text>
+    <rect x="208" y="280" width="184" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="300" y="295" class="badge" fill="#fde68a">FULL: 3/3 keys (median=20)</text>
+  </g>
+
+  <!-- Step 2: ins(40) Part A — Split BEFORE placing 40! -->
+  <g class="st2">
+    <line x1="280" y1="172" x2="200" y2="256" stroke="#22c55e" stroke-width="2.6" marker-end="url(#bt2-green)"/>
+    <line x1="320" y1="172" x2="400" y2="256" stroke="#22c55e" stroke-width="2.6" marker-end="url(#bt2-green)"/>
+    <rect x="268" y="130" width="64" height="42" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.5"/><text x="300" y="156" class="klbl" fill="#86efac">20</text>
+    <rect x="168" y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/><text x="200" y="286" class="klbl">10</text>
+    <rect x="368" y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/><text x="400" y="286" class="klbl">30</text>
+    <!-- Incoming 40 waiting at top -->
+    <rect x="424" y="134" width="116" height="32" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+    <text x="482" y="155" class="badge" fill="#bae6fd">Incoming: 40</text>
+    <rect x="136" y="346" width="328" height="26" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="363" class="badge" fill="#86efac">Split complete! 20 promoted, [10] &amp; [30] separated</text>
+  </g>
+
+  <!-- Step 3: ins(40) Part B — Route 40 > 20 down right edge into [30 | 40]! -->
+  <g class="st3">
+    <line x1="280" y1="172" x2="196" y2="256" stroke="#64748b" stroke-width="2.2" marker-end="url(#bt2-slate)"/>
+    <line x1="320" y1="172" x2="396" y2="256" stroke="#38bdf8" stroke-width="3.2" marker-end="url(#bt2-cyan)"/>
+    <rect x="268" y="130" width="64" height="42" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/><text x="300" y="156" class="klbl">20</text>
+    <rect x="164" y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="196" y="286" class="klbl">10</text>
+    <rect x="336" y="260" width="120" height="42" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.6"/>
+    <line x1="396" y1="260" x2="396" y2="302" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="366" y="286" class="klbl">30</text><text x="426" y="286" class="klbl" fill="#bae6fd">40</text>
+    <rect x="374" y="196" width="144" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="446" y="211" class="badge" fill="#bae6fd">40 &gt; 20 -&gt; go right!</text>
+    <rect x="172" y="346" width="256" height="24" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+    <text x="300" y="362" class="badge" fill="#bae6fd">40 placed cleanly in right leaf [30 | 40]</text>
+  </g>
+
+  <!-- Step 4: ins(50) -> Right leaf hits FULL [30 | 40 | 50] -->
+  <g class="st4">
+    <line x1="280" y1="172" x2="180" y2="256" stroke="#64748b" stroke-width="2.2" marker-end="url(#bt2-slate)"/>
+    <line x1="320" y1="172" x2="396" y2="256" stroke="#f59e0b" stroke-width="2.8" marker-end="url(#bt2-slate)"/>
+    <rect x="268" y="130" width="64" height="42" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="300" y="156" class="klbl">20</text>
+    <rect x="148" y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="180" y="286" class="klbl">10</text>
+    <rect x="306" y="260" width="180" height="42" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.4"/>
+    <line x1="366" y1="260" x2="366" y2="302" stroke="#f59e0b" stroke-width="1.5"/>
+    <line x1="426" y1="260" x2="426" y2="302" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="336" y="286" class="klbl">30</text><text x="396" y="286" class="klbl" fill="#fde68a">40</text><text x="456" y="286" class="klbl">50</text>
+    <path d="M 396 254 Q 376 196 340 166" fill="none" stroke="#22c55e" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#bt2-green)"/>
+    <rect x="280" y="320" width="232" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="396" y="335" class="badge" fill="#fde68a">Leaf FULL: 40 will promote to root!</text>
+  </g>
+
+  <!-- Step 5: ins(60) -> Proactive split lifts 40 into [20 | 40], routes 60 > 40 into [50 | 60]! -->
+  <g class="st5">
+    <line x1="260" y1="172" x2="124" y2="256" stroke="#64748b" stroke-width="2.2" marker-end="url(#bt2-slate)"/>
+    <line x1="300" y1="172" x2="278" y2="256" stroke="#64748b" stroke-width="2.2" marker-end="url(#bt2-slate)"/>
+    <line x1="340" y1="172" x2="452" y2="256" stroke="#38bdf8" stroke-width="3" marker-end="url(#bt2-cyan)"/>
+    <rect x="240" y="130" width="120" height="42" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/>
+    <line x1="300" y1="130" x2="300" y2="172" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="270" y="156" class="klbl">20</text><text x="330" y="156" class="klbl" fill="#86efac">40</text>
+    <rect x="92"  y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="124" y="286" class="klbl">10</text>
+    <rect x="246" y="260" width="64" height="42" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="278" y="286" class="klbl">30</text>
+    <rect x="392" y="260" width="120" height="42" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/>
+    <line x1="452" y1="260" x2="452" y2="302" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="422" y="286" class="klbl">50</text><text x="482" y="286" class="klbl" fill="#bae6fd">60</text>
+    <rect x="404" y="198" width="150" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="479" y="213" class="badge" fill="#bae6fd">60 &gt; 40 -&gt; rightmost!</text>
+    <rect x="136" y="346" width="328" height="24" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="362" class="badge" fill="#86efac">Root had room -&gt; height stays 2 (all leaves level 2!)</text>
+  </g>
+
+  <!-- Step 6: After 70,80,90 -> Root [20|40|60] splits upward -> Height = 3, ALL leaves exact depth 3! -->
+  <g class="st6">
+    <line x1="282" y1="150" x2="178" y2="206" stroke="#22c55e" stroke-width="2.6" marker-end="url(#bt2-green)"/>
+    <line x1="318" y1="150" x2="422" y2="206" stroke="#22c55e" stroke-width="2.6" marker-end="url(#bt2-green)"/>
+    <line x1="162" y1="248" x2="88"  y2="308" stroke="#64748b" stroke-width="2" marker-end="url(#bt2-slate)"/>
+    <line x1="194" y1="248" x2="210" y2="308" stroke="#64748b" stroke-width="2" marker-end="url(#bt2-slate)"/>
+    <line x1="406" y1="248" x2="328" y2="308" stroke="#64748b" stroke-width="2" marker-end="url(#bt2-slate)"/>
+    <line x1="438" y1="248" x2="478" y2="308" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#bt2-cyan)"/>
+    <rect x="268" y="112" width="64" height="38" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.5"/><text x="300" y="136" class="klbl" fill="#86efac">40</text>
+    <rect x="146" y="210" width="64" height="38" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/><text x="178" y="234" class="klbl">20</text>
+    <rect x="390" y="210" width="64" height="38" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/><text x="422" y="234" class="klbl">60</text>
+    <rect x="58"  y="312" width="60" height="38" rx="7" fill="#1e293b" stroke="#22c55e" stroke-width="1.8"/><text x="88"  y="336" class="klbl">10</text>
+    <rect x="180" y="312" width="60" height="38" rx="7" fill="#1e293b" stroke="#22c55e" stroke-width="1.8"/><text x="210" y="336" class="klbl">30</text>
+    <rect x="298" y="312" width="60" height="38" rx="7" fill="#1e293b" stroke="#22c55e" stroke-width="1.8"/><text x="328" y="336" class="klbl">50</text>
+    <rect x="394" y="312" width="168" height="38" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>
+    <line x1="450" y1="312" x2="450" y2="350" stroke="#38bdf8" stroke-width="1.4"/>
+    <line x1="506" y1="312" x2="506" y2="350" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="422" y="336" class="klbl">70</text><text x="478" y="336" class="klbl">80</text><text x="534" y="336" class="klbl" fill="#bae6fd">90</text>
+    <line x1="42" y1="370" x2="564" y2="370" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="148" y="384" width="304" height="24" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="400" class="badge" fill="#86efac">Height grew UPWARD (2-&gt;3): ALL leaves depth 3!</text>
+  </g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE PAGE METRICS &amp; SPLIT TRACE</text>
+
+  <rect x="616" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="665" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">HEIGHT</text>
+  <g class="st1"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">1</text></g>
+  <g class="st2"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st3"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#38bdf8">2</text></g>
+  <g class="st4"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">2</text></g>
+  <g class="st5"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st6"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">3</text></g>
+
+  <rect x="723" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="772" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">PAGES</text>
+  <g class="st1"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">1</text></g>
+  <g class="st2"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">3</text></g>
+  <g class="st3"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#38bdf8">3</text></g>
+  <g class="st4"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">3</text></g>
+  <g class="st5"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">4</text></g>
+  <g class="st6"><text x="772" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">7</text></g>
+
+  <rect x="830" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="879" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">SPLITS</text>
+  <g class="st1"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st2"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">1</text></g>
+  <g class="st3"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">1</text></g>
+  <g class="st4"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#cbd5e1">1</text></g>
+  <g class="st5"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st6"><text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">4</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Leaf [10|20|30] hits FULL</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. Split FIRST: 20 lifts UP</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. Route 40 &gt; 20 -&gt; [30|40]</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. ins(50) -&gt; [30|40|50] FULL</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. ins(60): 40 lifts, 60 right</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. ins(70..90): root split h=3!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Real DBs (t~500): 3 disk reads reach 10^8 rows!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="48"  y="464" class="legend">Full Page (2t-1 = 3 keys)</text>
+  <rect x="234" y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="252" y="464" class="legend">Comparison Routing &amp; Inserted Key</text>
+  <rect x="492" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="510" y="464" class="legend">Promoted Median / Uniform Depth</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 1/6</text><text x="102" y="494" class="narr">Root page [10 | 20 | 30] is full (3/3 keys). Before inserting 40, B-Tree splits proactively!</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 2/6</text><text x="102" y="494" class="narr">Split FIRST: median 20 rises into a new root page; [10] stays left and [30] moves right (height 1-&gt;2).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 3/6</text><text x="102" y="494" class="narr">Now route 40: since 40 &gt; 20, descend the right pointer and insert 40 into non-full leaf [30 | 40].</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">insert(50) routes 50 &gt; 20 into right leaf [30 | 40 | 50] — hits max capacity (3/3 keys) again.</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 5/6</text><text x="102" y="494" class="narr">insert(60) splits [30|40|50] promoting 40 into root [20|40], then routes 60 &gt; 40 into [50 | 60].</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Inserting 70, 80, 90 splits the full root [20|40|60] upward: height = 3, ALL leaves stay at depth 3!</text></g>
+</svg>

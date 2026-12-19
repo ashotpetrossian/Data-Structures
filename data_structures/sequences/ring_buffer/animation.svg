@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Ring Buffer animation starting at capacity 4, wrapping around on push_back(5), linearizing on grow 4 to 8, and wrapping HEAD modularly on push_front(1)">
+  <defs>
+    <marker id="rb3-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="rb3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <filter id="rb3-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 15px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .idx { font-size: 10.5px; font-family: Consolas, monospace; fill: #94a3b8; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Ring Buffer lifecycle including REAL cap 4 -> 8 unwrap!
+       S1: cap=4, push_back(1,2,3)   -> [1, 2, 3, _], head=0, size=3
+       S2: cap=4, pop_front()        -> [X, 2, 3, _], head=1, size=2 (immediate destroy_at!)
+       S3: cap=4, push_back(4,5)     -> [5, 2, 3, 4], head=1, size=4 FULL! (5 wrapped to slot 0!)
+       S4: push_back(6) -> GROW 4->8! Unwraps logical [2,3,4,5] to new[0..3], appends 6 at [4], head=0!
+       S5: cap=8, push_front(1)      -> head wraps 0 -> 7 in O(1)! [2,3,4,5,6,_,_,1]
+       S6: Circular Ring view of cap=8 (head=7, back=4, logical [1,2,3,4,5,6], 0 shifts!)
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #38bdf8; }
+      17%, 32% { transform: translateY(38px);  stroke: #ef4444; }
+      34%, 49% { transform: translateY(76px);  stroke: #f59e0b; }
+      51%, 65% { transform: translateY(114px); stroke: #22c55e; }
+      67%, 82% { transform: translateY(152px); stroke: #22c55e; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #38bdf8; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      45%  { stroke-dashoffset: 490; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Ring Buffer (Circular Deque) — Wrap-Around, 2x Linearize &amp; Front Wrap</text>
+  <text x="32" y="55" class="sub">Starts at cap=4, wraps 5 into slot 0, unwraps [2,3,4,5] cleanly on 4-&gt;8 growth, then wraps push_front(1) to slot 7</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">Push/Pop: O(1)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Contiguous</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">LIVE MEMORY &amp; MODULAR INDEXING  (slot = (head + offset) % cap)</text>
+
+  <!-- Step 1: cap = 4 -> [1, 2, 3, _] -->
+  <g class="st1">
+    <text x="300" y="138" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#38bdf8">Buffer (cap = 4): push_back(1, 2, 3)</text>
+    <rect x="116" y="160" width="56" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="144" y="174" class="badge" fill="#86efac">HEAD=0</text>
+    <rect x="102" y="190" width="84" height="58" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><text x="144" y="225" class="val">1</text>
+    <rect x="206" y="190" width="84" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="248" y="225" class="val">2</text>
+    <rect x="310" y="190" width="84" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="352" y="225" class="val">3</text>
+    <rect x="414" y="190" width="84" height="58" rx="8" fill="#111827" stroke="#334155" stroke-dasharray="5 3"/><text x="456" y="225" class="val" fill="#475569">--</text>
+    <text x="144" y="268" class="idx">slot[0]</text><text x="248" y="268" class="idx">slot[1]</text><text x="352" y="268" class="idx">slot[2]</text><text x="456" y="268" class="idx">slot[3]</text>
+    <rect x="128" y="308" width="344" height="44" rx="8" fill="#111827" stroke="#334155"/>
+    <text x="300" y="335" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#bae6fd">Logical order: [1, 2, 3]   (3/4 slots used)</text>
+  </g>
+
+  <!-- Step 2: pop_front() -> destroy_at(0), head=1 -->
+  <g class="st2">
+    <text x="300" y="138" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#fca5a5">pop_front(): destroy_at(&amp;data[0]), head = 0 -&gt; 1!</text>
+    <rect x="220" y="160" width="56" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="248" y="174" class="badge" fill="#86efac">HEAD=1</text>
+    <rect x="102" y="190" width="84" height="58" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="5 3"/><text x="144" y="225" class="val" fill="#fca5a5">X</text>
+    <rect x="206" y="190" width="84" height="58" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><text x="248" y="225" class="val">2</text>
+    <rect x="310" y="190" width="84" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="352" y="225" class="val">3</text>
+    <rect x="414" y="190" width="84" height="58" rx="8" fill="#111827" stroke="#334155" stroke-dasharray="5 3"/><text x="456" y="225" class="val" fill="#475569">--</text>
+    <text x="144" y="268" class="idx">slot[0] (free!)</text><text x="248" y="268" class="idx">slot[1]</text><text x="352" y="268" class="idx">slot[2]</text><text x="456" y="268" class="idx">slot[3]</text>
+    <rect x="92" y="308" width="416" height="44" rx="8" fill="#111827" stroke="#ef4444"/>
+    <text x="300" y="335" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#fca5a5">Logical: [2, 3] — slot[0] destroyed immediately, 0 shifts!</text>
+  </g>
+
+  <!-- Step 3: push_back(4, 5) -> 5 WRAPS into slot[0]! [5, 2, 3, 4], head=1, FULL! -->
+  <g class="st3">
+    <text x="300" y="130" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#fde68a">push_back(4, 5): 5 wraps (1 + 3) % 4 = slot[0]! FULL!</text>
+    <!-- Wrap arc from slot[3] back around to slot[0] -->
+    <path d="M 456 186 Q 300 132 150 184" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#rb3-amber)"/>
+    <rect x="220" y="274" width="56" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="248" y="288" class="badge" fill="#86efac">HEAD=1</text>
+    <rect x="102" y="192" width="84" height="58" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.6"/><text x="144" y="227" class="val" fill="#fde68a">5</text>
+    <rect x="206" y="192" width="84" height="58" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/><text x="248" y="227" class="val">2</text>
+    <rect x="310" y="192" width="84" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="352" y="227" class="val">3</text>
+    <rect x="414" y="192" width="84" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="456" y="227" class="val">4</text>
+    <text x="144" y="266" class="idx">slot[0] (BACK)</text><text x="248" y="266" class="idx">slot[1]</text><text x="352" y="266" class="idx">slot[2]</text><text x="456" y="266" class="idx">slot[3]</text>
+    <rect x="86" y="314" width="428" height="48" rx="8" fill="#451a03" stroke="#f59e0b"/>
+    <text x="300" y="336" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#fde68a">Physical RAM: [5, 2, 3, 4]  |  Logical: [2, 3, 4, 5]</text>
+    <text x="300" y="354" text-anchor="middle" class="mono" font-size="11" fill="#cbd5e1">Buffer is 4/4 FULL — next push_back(6) must grow 4 -&gt; 8!</text>
+  </g>
+
+  <!-- Step 4: GROW 4 -> 8! Visually unwraps [5, 2, 3, 4] (head=1) into linear [2, 3, 4, 5, 6, _, _, _] -->
+  <g class="st4">
+    <text x="300" y="128" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#86efac">push_back(6): grow(4 -&gt; 8) unwraps starting at HEAD=1!</text>
+    <!-- Old wrapped buffer at top -->
+    <text x="84" y="170" class="mono" font-size="10.5" fill="#94a3b8">OLD (4):</text>
+    <rect x="148" y="148" width="66" height="36" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/><text x="181" y="171" class="val" fill="#fde68a">5</text>
+    <rect x="224" y="148" width="66" height="36" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2"/><text x="257" y="171" class="val">2</text>
+    <rect x="300" y="148" width="66" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/><text x="333" y="171" class="val">3</text>
+    <rect x="376" y="148" width="66" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/><text x="409" y="171" class="val">4</text>
+
+    <!-- Unwrap arrows into new cap=8 buffer! -->
+    <line x1="257" y1="186" x2="80"  y2="254" stroke="#22c55e" stroke-width="2.2" marker-end="url(#rb3-green)"/>
+    <line x1="333" y1="186" x2="144" y2="254" stroke="#22c55e" stroke-width="2.2" marker-end="url(#rb3-green)"/>
+    <line x1="409" y1="186" x2="208" y2="254" stroke="#22c55e" stroke-width="2.2" marker-end="url(#rb3-green)"/>
+    <line x1="181" y1="186" x2="272" y2="254" stroke="#f59e0b" stroke-width="2.4" marker-end="url(#rb3-amber)"/>
+
+    <!-- New linearized cap=8 buffer (x = 48 + i*64, w=54, y=260) -->
+    <rect x="52" y="236" width="46" height="17" rx="4" fill="#14532d" stroke="#22c55e"/><text x="75" y="248" class="badge" fill="#86efac">HEAD</text>
+    <rect x="48"  y="260" width="54" height="44" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2"/><text x="75"  y="287" class="val">2</text>
+    <rect x="112" y="260" width="54" height="44" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="139" y="287" class="val">3</text>
+    <rect x="176" y="260" width="54" height="44" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="203" y="287" class="val">4</text>
+    <rect x="240" y="260" width="54" height="44" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="2"/><text x="267" y="287" class="val" fill="#fde68a">5</text>
+    <rect x="304" y="260" width="54" height="44" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/><text x="331" y="287" class="val" fill="#86efac">6</text>
+    <rect x="368" y="260" width="54" height="44" rx="6" fill="#111827" stroke="#334155" stroke-dasharray="4 2"/><text x="395" y="287" class="val" fill="#475569">--</text>
+    <rect x="432" y="260" width="54" height="44" rx="6" fill="#111827" stroke="#334155" stroke-dasharray="4 2"/><text x="459" y="287" class="val" fill="#475569">--</text>
+    <rect x="496" y="260" width="54" height="44" rx="6" fill="#111827" stroke="#334155" stroke-dasharray="4 2"/><text x="523" y="287" class="val" fill="#475569">--</text>
+    <g class="idx"><text x="75" y="320">[0]</text><text x="139" y="320">[1]</text><text x="203" y="320">[2]</text><text x="267" y="320">[3]</text><text x="331" y="320">[4]</text><text x="395" y="320">[5]</text><text x="459" y="320">[6]</text><text x="523" y="320">[7]</text></g>
+    <rect x="76" y="346" width="448" height="40" rx="8" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="370" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#86efac">New element 6 built FIRST (safe even for push_back(front())!)</text>
+  </g>
+
+  <!-- Step 5: push_front(1) wraps HEAD 0 -> 7 in O(1)! -->
+  <g class="st5">
+    <text x="300" y="138" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#86efac">push_front(1): head = (0 - 1 + 8) % 8 = 7  (0 shifts!)</text>
+    <path d="M 75 244 Q 300 156 520 242" fill="none" stroke="#22c55e" stroke-width="2.8" stroke-dasharray="6 4" marker-end="url(#rb3-green)"/>
+    <rect x="500" y="224" width="46" height="17" rx="4" fill="#14532d" stroke="#22c55e"/><text x="523" y="236" class="badge" fill="#86efac">HEAD</text>
+    <rect x="48"  y="252" width="54" height="46" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="75"  y="280" class="val">2</text>
+    <rect x="112" y="252" width="54" height="46" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="139" y="280" class="val">3</text>
+    <rect x="176" y="252" width="54" height="46" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="203" y="280" class="val">4</text>
+    <rect x="240" y="252" width="54" height="46" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="267" y="280" class="val">5</text>
+    <rect x="304" y="252" width="54" height="46" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="331" y="280" class="val">6</text>
+    <rect x="368" y="252" width="54" height="46" rx="6" fill="#111827" stroke="#334155" stroke-dasharray="4 2"/><text x="395" y="280" class="val" fill="#475569">--</text>
+    <rect x="432" y="252" width="54" height="46" rx="6" fill="#111827" stroke="#334155" stroke-dasharray="4 2"/><text x="459" y="280" class="val" fill="#475569">--</text>
+    <rect x="496" y="252" width="54" height="46" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2.6"/><text x="523" y="280" class="val" fill="#86efac">1</text>
+    <g class="idx"><text x="75" y="314">[0]</text><text x="139" y="314">[1]</text><text x="203" y="314">[2]</text><text x="267" y="314">[3]</text><text x="331" y="314">[4]</text><text x="395" y="314">[5]</text><text x="459" y="314">[6]</text><text x="523" y="314">[7]</text></g>
+    <rect x="96" y="346" width="408" height="44" rx="8" fill="#14532d" stroke="#22c55e"/>
+    <text x="300" y="372" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#86efac">Logical order: [1, 2, 3, 4, 5, 6]  (O(1) front push!)</text>
+  </g>
+
+  <!-- Step 6: Circular Topology View proving why slot[7] sits right before slot[0]! -->
+  <g class="st6">
+    <circle cx="300" cy="252" r="98" fill="none" stroke="#1e293b" stroke-width="10"/>
+    <circle cx="300" cy="252" r="98" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="300" y="244" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">CIRCULAR VIEW</text>
+    <text x="300" y="264" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#86efac">[1, 2, 3, 4, 5, 6]</text>
+    <!-- 8 slots on R=98 around (300,252) -->
+    <circle cx="300" cy="154" r="21" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="300" y="159" class="val">2</text>
+    <circle cx="369" cy="183" r="21" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="369" y="188" class="val">3</text>
+    <circle cx="398" cy="252" r="21" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="398" y="257" class="val">4</text>
+    <circle cx="369" cy="321" r="21" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/><text x="369" y="326" class="val">5</text>
+    <circle cx="300" cy="350" r="21" fill="#0c4a6e" stroke="#f59e0b" stroke-width="2.4"/><text x="300" y="355" class="val">6</text>
+    <circle cx="231" cy="321" r="21" fill="#172033" stroke="#334155" stroke-width="1.6"/>
+    <circle cx="202" cy="252" r="21" fill="#172033" stroke="#334155" stroke-width="1.6"/>
+    <circle cx="231" cy="183" r="21" fill="#14532d" stroke="#22c55e" stroke-width="2.8"/><text x="231" y="188" class="val" fill="#86efac">1</text>
+    <text x="300" y="124" class="idx">[0]</text><text x="404" y="170" class="idx">[1]</text><text x="432" y="256" class="idx">[2]</text><text x="404" y="340" class="idx">[3]</text>
+    <text x="300" y="386" class="idx">[4] BACK</text><text x="196" y="340" class="idx">[5]</text><text x="168" y="256" class="idx">[6]</text>
+    <rect x="64" y="172" width="132" height="22" rx="5" fill="#14532d" stroke="#22c55e"/><text x="130" y="187" class="badge" fill="#86efac">[7] HEAD -&gt; [0]!</text>
+  </g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE RING REGISTERS &amp; TRACE</text>
+
+  <rect x="616" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="665" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">HEAD_</text>
+  <g class="st1"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">0</text></g>
+  <g class="st2"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#ef4444">1</text></g>
+  <g class="st3"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#f59e0b">1</text></g>
+  <g class="st4"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">0</text></g>
+  <g class="st5"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">7 !</text></g>
+  <g class="st6"><text x="665" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">7</text></g>
+
+  <rect x="723" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="772" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">SIZE / CAP</text>
+  <g class="st1"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#38bdf8">3 / 4</text></g>
+  <g class="st2"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#ef4444">2 / 4</text></g>
+  <g class="st3"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#f59e0b">4 / 4!</text></g>
+  <g class="st4"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">5 / 8</text></g>
+  <g class="st5"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">6 / 8</text></g>
+  <g class="st6"><text x="772" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">6 / 8</text></g>
+
+  <rect x="830" y="110" width="98" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="879" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">SHIFTS</text>
+  <text x="879" y="152" text-anchor="middle" class="mono" font-size="20" font-weight="700" fill="#22c55e">0</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. push_back(1,2,3) (cap=4)</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. pop_front(): destroy_at(0)</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. push_back(4,5): 5 wraps 0!</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. push_back(6): grow 4 -&gt; 8!</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. push_front(1): head 0 -&gt; 7</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Circular view: [7] next [0]</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Uninitialized allocator storage + strong exc safety!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="48"  y="464" class="legend">HEAD Slot / Linearized Growth</text>
+  <rect x="266" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="284" y="464" class="legend">Modular Wrap-Around Slot</text>
+  <rect x="478" y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="496" y="464" class="legend">Immediately Destroyed Slot</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 1/6</text><text x="102" y="494" class="narr">Start with capacity 4: push_back(1, 2, 3) fills slots [0..2] with HEAD = 0.</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#450a0a"/><text x="58" y="494" class="badge" fill="#fca5a5">Step 2/6</text><text x="102" y="494" class="narr">pop_front() destroys slot[0] immediately via std::destroy_at and advances HEAD to 1 — 0 shifts!</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 3/6</text><text x="102" y="494" class="narr">push_back(4, 5): 5 wraps modularly to slot[0] ((1+3)%4=0)! Physical [5,2,3,4], logical [2,3,4,5].</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 4/6</text><text x="102" y="494" class="narr">push_back(6) grows 4 -&gt; 8: unwraps starting from HEAD=1 into clean linear [2,3,4,5,6] (HEAD=0)!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 5/6</text><text x="102" y="494" class="narr">push_front(1) wraps HEAD from 0 -&gt; 7 in O(1): logical sequence becomes [1,2,3,4,5,6] with 0 shifts!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Circular view reveals why: slot[7] sits directly before slot[0], giving O(1) push/pop at BOTH ends!</text></g>
+</svg>

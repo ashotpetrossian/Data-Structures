@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step AVL Tree animation showing cached height and BF=h(L)-h(R) updates, LR double rotation, and RR single left rotation">
+  <defs>
+    <marker id="av-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="av-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .nlbl { font-size: 14.5px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step AVL story showing h and BF=h(L)-h(R) live:
+       S1 (0..16.7%):   Balanced [30 -> 10] (h=2, BF=+1)
+       S2 (16.7..33.3%): insert(20) under 10 -> 30 hits h=3, BF=2-0=+2 (LR Zig-Zag!)
+       S3 (33.3..50.0%): LR Step 1: Left-Rotate(10) -> 20 glides up, 10 swings down-left (LL line!)
+       S4 (50.0..66.7%): LR Step 2: Right-Rotate(30) -> 20 becomes root, all BF=0, h=2!
+       S5 (66.7..83.3%): insert(40,50) -> 30 hits BF=0-2=-2 (RR Right-Right!)
+       S6 (83.3..100%):  RR Fix: Left-Rotate(30) -> 40 rises, all 5 nodes |BF| le 1, h=3!
+    */
+    @keyframes p30 {
+      0%, 14%   { transform: translate(300px, 146px); }
+      18%, 31%  { transform: translate(300px, 146px); }
+      35%, 48%  { transform: translate(310px, 146px); }
+      52%, 65%  { transform: translate(404px, 244px); }
+      69%, 81%  { transform: translate(316px, 214px); }
+      85%, 97%  { transform: translate(324px, 326px); }
+      100%      { transform: translate(300px, 146px); }
+    }
+    @keyframes p10 {
+      0%, 31%   { transform: translate(206px, 234px); }
+      35%, 48%  { transform: translate(152px, 324px); }
+      52%, 65%  { transform: translate(196px, 244px); }
+      69%, 81%  { transform: translate(140px, 214px); }
+      85%, 97%  { transform: translate(154px, 232px); }
+      100%      { transform: translate(206px, 234px); }
+    }
+    @keyframes p20 {
+      0%, 14%   { opacity: 0; transform: translate(272px, 376px) scale(0.5); }
+      18%, 31%  { opacity: 1; transform: translate(272px, 324px) scale(1); }
+      35%, 48%  { opacity: 1; transform: translate(230px, 234px) scale(1); }
+      52%, 65%  { opacity: 1; transform: translate(300px, 146px) scale(1); }
+      69%, 81%  { opacity: 1; transform: translate(228px, 134px) scale(1); }
+      85%, 97%  { opacity: 1; transform: translate(264px, 142px) scale(1); }
+      100%      { opacity: 0; transform: translate(272px, 376px) scale(0.5); }
+    }
+    @keyframes p40 {
+      0%, 65%   { opacity: 0; transform: translate(436px, 336px) scale(0.5); }
+      69%, 81%  { opacity: 1; transform: translate(404px, 294px) scale(1); }
+      85%, 97%  { opacity: 1; transform: translate(404px, 232px) scale(1); }
+      100%      { opacity: 0; transform: translate(436px, 336px) scale(0.5); }
+    }
+    @keyframes p50 {
+      0%, 65%   { opacity: 0; transform: translate(524px, 412px) scale(0.5); }
+      69%, 81%  { opacity: 1; transform: translate(492px, 374px) scale(1); }
+      85%, 97%  { opacity: 1; transform: translate(484px, 326px) scale(1); }
+      100%      { opacity: 0; transform: translate(524px, 412px) scale(0.5); }
+    }
+
+    .n30 { animation: p30 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n10 { animation: p10 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n20 { animation: p20 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n40 { animation: p40 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n50 { animation: p50 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes c30 {
+      0%, 14%  { fill: #14532d; stroke: #22c55e; }
+      18%, 48% { fill: #450a0a; stroke: #ef4444; }
+      52%, 65% { fill: #1e293b; stroke: #22c55e; }
+      69%, 81% { fill: #450a0a; stroke: #ef4444; }
+      85%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #14532d; stroke: #22c55e; }
+    }
+    @keyframes c10 {
+      0%, 14%  { fill: #1e293b; stroke: #22c55e; }
+      18%, 31% { fill: #451a03; stroke: #f59e0b; }
+      35%, 48% { fill: #1e293b; stroke: #38bdf8; }
+      52%, 65% { fill: #1e293b; stroke: #22c55e; }
+      69%, 81% { fill: #1e293b; stroke: #64748b; }
+      85%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #22c55e; }
+    }
+    @keyframes c20 {
+      0%, 48%  { fill: #0c4a6e; stroke: #38bdf8; }
+      52%, 65% { fill: #14532d; stroke: #22c55e; }
+      69%, 81% { fill: #1e293b; stroke: #64748b; }
+      85%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    @keyframes c40 {
+      0%, 81%  { fill: #451a03; stroke: #f59e0b; }
+      85%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #451a03; stroke: #f59e0b; }
+    }
+    @keyframes c50 {
+      0%, 81%  { fill: #0c4a6e; stroke: #38bdf8; }
+      85%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #0c4a6e; stroke: #38bdf8; }
+    }
+    .k30 { animation: c30 24s ease-in-out infinite; }
+    .k10 { animation: c10 24s ease-in-out infinite; }
+    .k20 { animation: c20 24s ease-in-out infinite; }
+    .k40 { animation: c40 24s ease-in-out infinite; }
+    .k50 { animation: c50 24s ease-in-out infinite; }
+
+    @keyframes e1 { 0%, 14% { opacity: 1; } 17%, 98% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes e2 { 0%, 17% { opacity: 0; } 20%, 31% { opacity: 1; } 34%, 100% { opacity: 0; } }
+    @keyframes e3 { 0%, 34% { opacity: 0; } 37%, 48% { opacity: 1; } 51%, 100% { opacity: 0; } }
+    @keyframes e4 { 0%, 51% { opacity: 0; } 54%, 65% { opacity: 1; } 68%, 100% { opacity: 0; } }
+    @keyframes e5 { 0%, 68% { opacity: 0; } 71%, 81% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    @keyframes e6 { 0%, 84% { opacity: 0; } 87%, 97% { opacity: 1; } 100% { opacity: 0; } }
+
+    .eg1 { animation: e1 24s linear infinite; }
+    .eg2 { animation: e2 24s linear infinite; }
+    .eg3 { animation: e3 24s linear infinite; }
+    .eg4 { animation: e4 24s linear infinite; }
+    .eg5 { animation: e5 24s linear infinite; }
+    .eg6 { animation: e6 24s linear infinite; }
+
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #22c55e; }
+      17%, 32% { transform: translateY(38px);  stroke: #ef4444; }
+      34%, 49% { transform: translateY(76px);  stroke: #38bdf8; }
+      51%, 65% { transform: translateY(114px); stroke: #22c55e; }
+      67%, 82% { transform: translateY(152px); stroke: #ef4444; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #22c55e; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #22c55e; }
+      30%  { stroke-dashoffset: 624; stroke: #ef4444; }
+      75%  { stroke-dashoffset: 223; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">AVL Tree — Live Height Recalculation &amp; O(1) Rotations</text>
+  <text x="32" y="55" class="sub">Watches exact BF = h(L) - h(R) break |BF| &lt;= 1 on insert, then restores balance via LR &amp; RR pointer rotations</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">O(log n) worst</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">|BF| &lt;= 1</text>
+
+  <!-- Left Panel: Rotating AVL Tree with Explicit h & BF Formulas -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">LIVE TREE  (BADGES SHOW CACHED HEIGHT h AND BF = h(L) - h(R))</text>
+
+  <!-- Step 1: Balanced 30 -> 10 -->
+  <g class="eg1">
+    <line x1="300" y1="146" x2="206" y2="234" stroke="#22c55e" stroke-width="2.8"/>
+    <rect x="330" y="135" width="96" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="378" y="149" class="badge" fill="#86efac">h=2, BF=1-0=+1</text>
+    <rect x="96"  y="223" width="80" height="20" rx="4" fill="#172033" stroke="#22c55e"/><text x="136" y="237" class="badge" fill="#86efac">h=1, BF=0</text>
+    <rect x="176" y="346" width="248" height="24" rx="6" fill="#14532d" stroke="#22c55e"/><text x="300" y="362" class="badge" fill="#86efac">Balanced! Next: insert(20) under 10</text>
+  </g>
+
+  <!-- Step 2: insert(20) -> 30 hits h=3, BF=2-0=+2 (LR Zig-Zag!) -->
+  <g class="eg2">
+    <line x1="300" y1="146" x2="206" y2="234" stroke="#ef4444" stroke-width="3"/>
+    <line x1="206" y1="234" x2="272" y2="324" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="330" y="135" width="112" height="20" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="386" y="149" class="badge" fill="#fca5a5">h=3, BF=2-0=+2!</text>
+    <rect x="74"  y="223" width="102" height="20" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="125" y="237" class="badge" fill="#fde68a">h=2, BF=0-1=-1</text>
+    <rect x="302" y="313" width="76"  height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="340" y="327" class="badge" fill="#bae6fd">h=1, NEW</text>
+    <path d="M 278 296 A 52 52 0 0 0 220 206" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#av-amber)"/>
+    <rect x="302" y="250" width="166" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="385" y="265" class="badge" fill="#fde68a">LR Fix 1: Left-Rotate(10)</text>
+  </g>
+
+  <!-- Step 3: Left-Rotate(10) straightens into LL chain 30 -> 20 -> 10 -->
+  <g class="eg3">
+    <line x1="310" y1="146" x2="230" y2="234" stroke="#38bdf8" stroke-width="3"/>
+    <line x1="230" y1="234" x2="152" y2="324" stroke="#38bdf8" stroke-width="3"/>
+    <rect x="340" y="135" width="104" height="20" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="392" y="149" class="badge" fill="#fca5a5">h=3, BF=+2 (LL)</text>
+    <rect x="260" y="223" width="88"  height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="304" y="237" class="badge" fill="#bae6fd">h=2, BF=+1</text>
+    <path d="M 222 204 A 64 64 0 0 1 324 126" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#av-cyan)"/>
+    <rect x="272" y="314" width="176" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8"/><text x="360" y="329" class="badge" fill="#bae6fd">LR Fix 2: Right-Rotate(30)</text>
+  </g>
+
+  <!-- Step 4: Right-Rotate(30) balances root 20 -> 10, 30 (h=2, all BF=0!) -->
+  <g class="eg4">
+    <line x1="300" y1="146" x2="196" y2="244" stroke="#22c55e" stroke-width="3"/>
+    <line x1="300" y1="146" x2="404" y2="244" stroke="#22c55e" stroke-width="3"/>
+    <rect x="330" y="135" width="96" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="378" y="149" class="badge" fill="#86efac">h=2, BF=1-1=0</text>
+    <rect x="156" y="276" width="80" height="20" rx="4" fill="#172033" stroke="#22c55e"/><text x="196" y="290" class="badge" fill="#86efac">h=1, BF=0</text>
+    <rect x="364" y="276" width="80" height="20" rx="4" fill="#172033" stroke="#22c55e"/><text x="404" y="290" class="badge" fill="#86efac">h=1, BF=0</text>
+    <rect x="172" y="346" width="256" height="24" rx="6" fill="#14532d" stroke="#22c55e"/><text x="300" y="362" class="badge" fill="#86efac">LR Complete: h dropped 3 -&gt; 2, all BF=0!</text>
+  </g>
+
+  <!-- Step 5: insert(40, 50) -> 30 drops to BF=0-2=-2 (RR Case!) -->
+  <g class="eg5">
+    <line x1="228" y1="134" x2="140" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="228" y1="134" x2="316" y2="214" stroke="#64748b" stroke-width="2.4"/>
+    <line x1="316" y1="214" x2="404" y2="294" stroke="#ef4444" stroke-width="3.2"/>
+    <line x1="404" y1="294" x2="492" y2="374" stroke="#f59e0b" stroke-width="3.2"/>
+    <rect x="176" y="204" width="110" height="20" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="231" y="218" class="badge" fill="#fca5a5">h=3, BF=0-2=-2!</text>
+    <rect x="434" y="283" width="90"  height="20" rx="4" fill="#451a03" stroke="#f59e0b"/><text x="479" y="297" class="badge" fill="#fde68a">h=2, BF=-1</text>
+    <path d="M 426 266 A 84 84 0 0 0 326 178" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3" marker-end="url(#av-amber)"/>
+    <rect x="128" y="346" width="166" height="22" rx="5" fill="#451a03" stroke="#f59e0b"/><text x="211" y="361" class="badge" fill="#fde68a">RR Fix: Left-Rotate(30)</text>
+  </g>
+
+  <!-- Step 6: Left-Rotate(30) balances all 5 nodes! -->
+  <g class="eg6">
+    <line x1="264" y1="142" x2="154" y2="232" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="264" y1="142" x2="404" y2="232" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="404" y1="232" x2="324" y2="326" stroke="#22c55e" stroke-width="2.8"/>
+    <line x1="404" y1="232" x2="484" y2="326" stroke="#22c55e" stroke-width="2.8"/>
+    <rect x="294" y="131" width="96" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="342" y="145" class="badge" fill="#86efac">h=3, BF=1-2=-1</text>
+    <rect x="434" y="221" width="92" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="480" y="235" class="badge" fill="#86efac">h=2, BF=1-1=0</text>
+    <rect x="166" y="388" width="268" height="24" rx="6" fill="#14532d" stroke="#22c55e"/><text x="300" y="404" class="badge" fill="#86efac">All 5 nodes balanced: |BF| &lt;= 1, height = 3!</text>
+  </g>
+
+  <!-- Persistent Smoothly Gliding AVL Nodes -->
+  <g class="n30"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k30"/><text x="0" y="5" class="nlbl">30</text></g>
+  <g class="n10"><circle cx="0" cy="0" r="22" stroke-width="2.5" class="k10"/><text x="0" y="5" class="nlbl">10</text></g>
+  <g class="n20"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k20"/><text x="0" y="5" class="nlbl">20</text></g>
+  <g class="n40"><circle cx="0" cy="0" r="22" stroke-width="2.5" class="k40"/><text x="0" y="5" class="nlbl">40</text></g>
+  <g class="n50"><circle cx="0" cy="0" r="22" stroke-width="2.5" class="k50"/><text x="0" y="5" class="nlbl">50</text></g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE METRICS &amp; ROTATION TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">TREE HEIGHT</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#ef4444">3 (!)</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">3</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#ef4444">4 (!)</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">3</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">ROTATIONS</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#ef4444">0 (LR!)</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">1</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#f59e0b">2 (RR!)</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">3</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Base: 30 -&gt; 10 (BF=+1, OK)</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. ins(20) -&gt; 30 BF=2-0=+2 (LR)</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. Left-Rotate(10) -&gt; LL line</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. Right-Rotate(30) -&gt; root=20</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. ins(40,50) -&gt; 30 BF=-2 (RR)</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Left-Rotate(30) -&gt; balanced!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Cached node.height gives O(1) BF check every step!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="48"  y="464" class="legend">Unbalanced (|BF| = 2)</text>
+  <rect x="206" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="224" y="464" class="legend">Pivot Child / Rotation Arc</text>
+  <rect x="404" y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="422" y="464" class="legend">Inserted / Straightened</text>
+  <rect x="598" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="616" y="464" class="legend">Balanced (|BF| &lt;= 1)</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 1/6</text><text x="102" y="494" class="narr">Balanced 2-node tree: root 30 has h(L)=1, h(R)=0 -&gt; BF = +1 (valid since |BF| &lt;= 1).</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#450a0a"/><text x="58" y="494" class="badge" fill="#fca5a5">Step 2/6</text><text x="102" y="494" class="narr">insert(20) under 10: heights climb to h=3, making node 30 hit BF = 2 - 0 = +2 (LR Zig-Zag!).</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 3/6</text><text x="102" y="494" class="narr">LR Step 1: Left-Rotate(10) moves 20 above 10, turning the zig-zag into an LL chain 30 -&gt; 20 -&gt; 10.</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 4/6</text><text x="102" y="494" class="narr">LR Step 2: Right-Rotate(30) lifts 20 to root — height drops 3 -&gt; 2 and every node has BF = 0!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#450a0a"/><text x="58" y="494" class="badge" fill="#fca5a5">Step 5/6</text><text x="102" y="494" class="narr">insert(40) then insert(50): node 30 drops to BF = 0 - 2 = -2 with right child 40 at BF = -1 (RR).</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Single Left-Rotate(30) lifts 40 and swings 30 down-left — all 5 nodes balanced with height = 3!</text></g>
+</svg>

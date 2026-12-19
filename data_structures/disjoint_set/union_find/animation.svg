@@ -1,0 +1,362 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Union-Find animation showing Union by Size comparing root weights, find() locating roots before merging, Pass 1 walking up to root, and Pass 2 path compression flattening depth to 1">
+  <defs>
+    <marker id="uf-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="uf-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="uf-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <marker id="uf-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+    </marker>
+    <filter id="uf-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .nlbl { font-size: 15px; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .badge { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .cell { font-size: 13px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step cycle (4 seconds per step) over 5 nodes {0,1,2,3,4}:
+       S1 (0..16.7%):   Init 5 disjoint roots
+       S2 (16.7..33.3%): unite(0,1) and unite(2,3) -> {0 parent of 1 (sz=2)}, {2 parent of 3 (sz=2)}, {4 (sz=1)}
+       S3 (33.3..50.0%): unite(0,4): sz(0)=2 > sz(4)=1 -> smaller 4 links under 0 (sz=3, height stays 1!)
+       S4 (50.0..66.7%): unite(1,3): find(1)=0 (sz=3) > find(3)=2 (sz=2) -> root 2 links under 0 (3->2->0, depth 2!)
+       S5 (66.7..83.3%): find(3) Pass 1: walks 3 -> 2 -> 0 to discover root = 0!
+       S6 (83.3..100%):  find(3) Pass 2: rewires parent[3] = 0 directly -> flat depth 1!
+    */
+    @keyframes p0 {
+      0%, 14%   { transform: translate(92px,  196px); }
+      18%, 31%  { transform: translate(154px, 148px); }
+      35%, 48%  { transform: translate(186px, 148px); }
+      52%, 81%  { transform: translate(294px, 132px); }
+      85%, 97%  { transform: translate(294px, 142px); }
+      100%      { transform: translate(92px,  196px); }
+    }
+    @keyframes p1 {
+      0%, 14%   { transform: translate(196px, 196px); }
+      18%, 31%  { transform: translate(154px, 248px); }
+      35%, 48%  { transform: translate(124px, 248px); }
+      52%, 81%  { transform: translate(152px, 224px); }
+      85%, 97%  { transform: translate(106px, 252px); }
+      100%      { transform: translate(196px, 196px); }
+    }
+    @keyframes p2 {
+      0%, 14%   { transform: translate(300px, 196px); }
+      18%, 48%  { transform: translate(432px, 148px); }
+      52%, 81%  { transform: translate(436px, 224px); }
+      85%, 97%  { transform: translate(358px, 252px); }
+      100%      { transform: translate(300px, 196px); }
+    }
+    @keyframes p3 {
+      0%, 14%   { transform: translate(404px, 196px); }
+      18%, 48%  { transform: translate(432px, 248px); }
+      52%, 81%  { transform: translate(436px, 314px); }
+      85%, 97%  { transform: translate(482px, 252px); }
+      100%      { transform: translate(404px, 196px); }
+    }
+    @keyframes p4 {
+      0%, 31%   { transform: translate(508px, 196px); }
+      35%, 48%  { transform: translate(248px, 248px); }
+      52%, 81%  { transform: translate(294px, 224px); }
+      85%, 97%  { transform: translate(232px, 252px); }
+      100%      { transform: translate(508px, 196px); }
+    }
+
+    .n0 { animation: p0 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n1 { animation: p1 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n2 { animation: p2 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n3 { animation: p3 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .n4 { animation: p4 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes c0 {
+      0%, 14%  { fill: #1e293b; stroke: #64748b; }
+      18%, 31% { fill: #0c4a6e; stroke: #38bdf8; }
+      35%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #64748b; }
+    }
+    @keyframes c2 {
+      0%, 14%  { fill: #1e293b; stroke: #64748b; }
+      18%, 48% { fill: #0c4a6e; stroke: #38bdf8; }
+      52%, 81% { fill: #451a03; stroke: #f59e0b; }
+      85%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #64748b; }
+    }
+    @keyframes c3 {
+      0%, 65%  { fill: #1e293b; stroke: #64748b; }
+      68%, 81% { fill: #451a03; stroke: #f59e0b; }
+      85%, 97% { fill: #14532d; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #64748b; }
+    }
+    @keyframes c4 {
+      0%, 31%  { fill: #1e293b; stroke: #64748b; }
+      35%, 48% { fill: #0c4a6e; stroke: #38bdf8; }
+      52%, 97% { fill: #1e293b; stroke: #22c55e; }
+      100%     { fill: #1e293b; stroke: #64748b; }
+    }
+    .k0 { animation: c0 24s ease-in-out infinite; }
+    .k2 { animation: c2 24s ease-in-out infinite; }
+    .k3 { animation: c3 24s ease-in-out infinite; }
+    .k4 { animation: c4 24s ease-in-out infinite; }
+
+    /* Step-locked edge/annotation visibility */
+    @keyframes e1 { 0%, 14% { opacity: 1; } 17%, 98% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes e2 { 0%, 17% { opacity: 0; } 20%, 31% { opacity: 1; } 34%, 100% { opacity: 0; } }
+    @keyframes e3 { 0%, 34% { opacity: 0; } 37%, 48% { opacity: 1; } 51%, 100% { opacity: 0; } }
+    @keyframes e4 { 0%, 51% { opacity: 0; } 54%, 65% { opacity: 1; } 68%, 100% { opacity: 0; } }
+    @keyframes e5 { 0%, 66% { opacity: 0; } 69%, 81% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    @keyframes e6 { 0%, 84% { opacity: 0; } 87%, 97% { opacity: 1; } 100% { opacity: 0; } }
+
+    .eg1 { animation: e1 24s linear infinite; }
+    .eg2 { animation: e2 24s linear infinite; }
+    .eg3 { animation: e3 24s linear infinite; }
+    .eg4 { animation: e4 24s linear infinite; }
+    .eg5 { animation: e5 24s linear infinite; }
+    .eg6 { animation: e6 24s linear infinite; }
+
+    /* Pass 1 glowing traversal halo walking 3 -> 2 -> 0 in Step 5 */
+    @keyframes walkUp {
+      0%, 67%  { opacity: 0; transform: translate(436px, 314px); }
+      69%      { opacity: 1; transform: translate(436px, 314px); }
+      74%      { opacity: 1; transform: translate(436px, 224px); }
+      79%, 82% { opacity: 1; transform: translate(294px, 132px); }
+      84%, 100%{ opacity: 0; transform: translate(294px, 132px); }
+    }
+    .halo-find { animation: walkUp 24s ease-in-out infinite; }
+
+    /* Crisp text slots */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #38bdf8; }
+      34%, 49% { transform: translateY(76px);  stroke: #22c55e; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #f59e0b; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      60%  { stroke-dashoffset: 356; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Union-Find (DSU) — Union by Size &amp; Two-Pass Path Compression</text>
+  <text x="32" y="55" class="sub">Always attach the smaller root under the larger root; find(3) walks up to root 0 then rewires parent[3] = 0</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">O(alpha(n))</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Space: O(n)</text>
+
+  <!-- Left Panel: Forest + Live parent[] & size[] -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">PARENT FOREST  (ARROWS POINT CHILD -&gt; PARENT)</text>
+
+  <!-- Step 1: 5 self-loops -->
+  <g class="eg1" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#uf-slate)">
+    <path d="M 81  175 C 71  145, 113 145, 103 173"/>
+    <path d="M 185 175 C 175 145, 217 145, 207 173"/>
+    <path d="M 289 175 C 279 145, 321 145, 311 173"/>
+    <path d="M 393 175 C 383 145, 425 145, 415 173"/>
+    <path d="M 497 175 C 487 145, 529 145, 519 173"/>
+  </g>
+
+  <!-- Step 2: 1 -> 0 (sz=2) and 3 -> 2 (sz=2) -->
+  <g class="eg2">
+    <line x1="154" y1="224" x2="154" y2="174" stroke="#38bdf8" stroke-width="3" marker-end="url(#uf-cyan)"/>
+    <line x1="432" y1="224" x2="432" y2="174" stroke="#38bdf8" stroke-width="3" marker-end="url(#uf-cyan)"/>
+    <rect x="184" y="138" width="46" height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="207" y="152" class="badge" fill="#bae6fd">sz=2</text>
+    <rect x="462" y="138" width="46" height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="485" y="152" class="badge" fill="#bae6fd">sz=2</text>
+  </g>
+
+  <!-- Step 3: unite(0, 4) -> sz(0)=2 > sz(4)=1 so 4 attaches under 0! -->
+  <g class="eg3">
+    <line x1="138" y1="228" x2="173" y2="170" stroke="#64748b" stroke-width="2.4" marker-end="url(#uf-slate)"/>
+    <line x1="234" y1="228" x2="199" y2="170" stroke="#22c55e" stroke-width="3.2" marker-end="url(#uf-green)"/>
+    <line x1="432" y1="224" x2="432" y2="174" stroke="#38bdf8" stroke-width="2.6" marker-end="url(#uf-cyan)"/>
+    <rect x="216" y="138" width="48" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="240" y="152" class="badge" fill="#86efac">sz=3</text>
+    <rect x="462" y="138" width="46" height="20" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="485" y="152" class="badge" fill="#bae6fd">sz=2</text>
+    <rect x="76" y="294" width="276" height="24" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="214" y="310" class="badge" fill="#86efac">sz(0)=2 &gt; sz(4)=1 -&gt; smaller 4 under 0!</text>
+  </g>
+
+  <!-- Step 4: unite(1, 3): find(1)=0 (sz=3) > find(3)=2 (sz=2) -> root 2 links under 0! -->
+  <g class="eg4">
+    <line x1="172" y1="210" x2="274" y2="146" stroke="#64748b" stroke-width="2.4" marker-end="url(#uf-slate)"/>
+    <line x1="294" y1="200" x2="294" y2="158" stroke="#64748b" stroke-width="2.4" marker-end="url(#uf-slate)"/>
+    <line x1="416" y1="210" x2="314" y2="146" stroke="#f59e0b" stroke-width="3.4" marker-end="url(#uf-amber)"/>
+    <line x1="436" y1="290" x2="436" y2="250" stroke="#64748b" stroke-width="2.4" marker-end="url(#uf-slate)"/>
+    <rect x="324" y="122" width="48" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="348" y="136" class="badge" fill="#86efac">sz=5</text>
+    <rect x="64"  y="296" width="298" height="24" rx="6" fill="#451a03" stroke="#f59e0b"/>
+    <text x="213" y="312" class="badge" fill="#fde68a">find(1)=0 (sz=3) &gt; find(3)=2 (sz=2) -&gt; 2-&gt;0!</text>
+  </g>
+
+  <!-- Step 5: find(3) Pass 1: Walk 3 -> 2 -> 0 (discover root = 0!) -->
+  <g class="eg5">
+    <line x1="172" y1="210" x2="274" y2="146" stroke="#64748b" stroke-width="2.2" marker-end="url(#uf-slate)"/>
+    <line x1="294" y1="200" x2="294" y2="158" stroke="#64748b" stroke-width="2.2" marker-end="url(#uf-slate)"/>
+    <line x1="416" y1="210" x2="314" y2="146" stroke="#f59e0b" stroke-width="3.4" marker-end="url(#uf-amber)"/>
+    <line x1="436" y1="290" x2="436" y2="250" stroke="#f59e0b" stroke-width="3.4" marker-end="url(#uf-amber)"/>
+    <!-- Preview green rewire curve -->
+    <path d="M 414 312 Q 332 288 310 156" fill="none" stroke="#22c55e" stroke-width="2.8" stroke-dasharray="6 4" marker-end="url(#uf-green)"/>
+    <rect x="324" y="122" width="66" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="357" y="136" class="badge" fill="#86efac">root = 0!</text>
+    <rect x="64"  y="296" width="286" height="24" rx="6" fill="#451a03" stroke="#f59e0b"/>
+    <text x="207" y="312" class="badge" fill="#fde68a">Pass 1: walk 3-&gt;2-&gt;0 | Pass 2: p[3]=0</text>
+  </g>
+
+  <!-- Step 6: Flattened! All 4 children 1, 4, 2, 3 point directly to root 0! -->
+  <g class="eg6">
+    <line x1="124" y1="238" x2="274" y2="154" stroke="#22c55e" stroke-width="2.6" marker-end="url(#uf-green)"/>
+    <line x1="244" y1="232" x2="286" y2="164" stroke="#22c55e" stroke-width="2.6" marker-end="url(#uf-green)"/>
+    <line x1="346" y1="232" x2="304" y2="164" stroke="#22c55e" stroke-width="2.6" marker-end="url(#uf-green)"/>
+    <line x1="464" y1="238" x2="314" y2="154" stroke="#22c55e" stroke-width="3.4" marker-end="url(#uf-green)"/>
+    <rect x="324" y="132" width="48" height="20" rx="4" fill="#14532d" stroke="#22c55e"/><text x="348" y="146" class="badge" fill="#86efac">sz=5</text>
+    <rect x="148" y="296" width="292" height="24" rx="6" fill="#14532d" stroke="#22c55e"/>
+    <text x="294" y="312" class="badge" fill="#86efac">Flattened to depth 1: future find(3) is 1 hop!</text>
+  </g>
+
+  <!-- Persistent Smoothly Gliding Nodes {0..4} -->
+  <g class="n0"><circle cx="0" cy="0" r="22" stroke-width="2.6" class="k0"/><text x="0" y="5" class="nlbl">0</text></g>
+  <g class="n1"><circle cx="0" cy="0" r="21" fill="#1e293b" stroke="#64748b" stroke-width="2.2"/><text x="0" y="5" class="nlbl">1</text></g>
+  <g class="n2"><circle cx="0" cy="0" r="21" stroke-width="2.4" class="k2"/><text x="0" y="5" class="nlbl">2</text></g>
+  <g class="n3"><circle cx="0" cy="0" r="21" stroke-width="2.5" class="k3"/><text x="0" y="5" class="nlbl">3</text></g>
+  <g class="n4"><circle cx="0" cy="0" r="21" stroke-width="2.4" class="k4"/><text x="0" y="5" class="nlbl">4</text></g>
+
+  <!-- Glowing Halo Ring Walking 3 -> 2 -> 0 in Step 5 -->
+  <g class="halo-find" filter="url(#uf-glow)"><circle cx="0" cy="0" r="27" fill="none" stroke="#fbbf24" stroke-width="3.4"/></g>
+
+  <!-- Live Backing Arrays (5 generous cells x = 136 + i*84, w=72) -->
+  <line x1="28" y1="340" x2="574" y2="340" stroke="#1e293b" stroke-width="1.4"/>
+  <text x="32" y="362" class="sec">MEMORY</text>
+  <text x="32" y="392" class="mono" font-size="11" font-weight="700" fill="#94a3b8">parent[]:</text>
+  <text x="32" y="422" class="mono" font-size="11" font-weight="700" fill="#94a3b8">size[]:</text>
+
+  <g class="mono" font-size="10.5" fill="#64748b" text-anchor="middle">
+    <text x="172" y="362">i=0</text><text x="256" y="362">i=1</text><text x="340" y="362">i=2</text><text x="424" y="362">i=3</text><text x="508" y="362">i=4</text>
+  </g>
+  <g fill="#172033" stroke="#334155" stroke-width="1.4">
+    <rect x="136" y="372" width="72" height="26" rx="5"/><rect x="220" y="372" width="72" height="26" rx="5"/><rect x="304" y="372" width="72" height="26" rx="5"/><rect x="388" y="372" width="72" height="26" rx="5"/><rect x="472" y="372" width="72" height="26" rx="5"/>
+    <rect x="136" y="402" width="72" height="26" rx="5"/><rect x="220" y="402" width="72" height="26" rx="5"/><rect x="304" y="402" width="72" height="26" rx="5"/><rect x="388" y="402" width="72" height="26" rx="5"/><rect x="472" y="402" width="72" height="26" rx="5"/>
+  </g>
+
+  <g class="st1">
+    <text x="172" y="390" class="cell" fill="#e2e8f0">0</text><text x="256" y="390" class="cell" fill="#e2e8f0">1</text><text x="340" y="390" class="cell" fill="#e2e8f0">2</text><text x="424" y="390" class="cell" fill="#e2e8f0">3</text><text x="508" y="390" class="cell" fill="#e2e8f0">4</text>
+    <text x="172" y="420" class="cell" fill="#94a3b8">1</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#94a3b8">1</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+  <g class="st2">
+    <rect x="220" y="372" width="72" height="26" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/>
+    <rect x="388" y="372" width="72" height="26" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/>
+    <text x="172" y="390" class="cell" fill="#e2e8f0">0</text><text x="256" y="390" class="cell" fill="#bae6fd">0</text><text x="340" y="390" class="cell" fill="#e2e8f0">2</text><text x="424" y="390" class="cell" fill="#bae6fd">2</text><text x="508" y="390" class="cell" fill="#e2e8f0">4</text>
+    <text x="172" y="420" class="cell" fill="#38bdf8">2</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#38bdf8">2</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+  <g class="st3">
+    <rect x="472" y="372" width="72" height="26" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="172" y="390" class="cell" fill="#86efac">0</text><text x="256" y="390" class="cell" fill="#e2e8f0">0</text><text x="340" y="390" class="cell" fill="#e2e8f0">2</text><text x="424" y="390" class="cell" fill="#e2e8f0">2</text><text x="508" y="390" class="cell" fill="#86efac">0</text>
+    <text x="172" y="420" class="cell" fill="#22c55e">3</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#38bdf8">2</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+  <g class="st4">
+    <rect x="304" y="372" width="72" height="26" rx="5" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="172" y="390" class="cell" fill="#86efac">0</text><text x="256" y="390" class="cell" fill="#e2e8f0">0</text><text x="340" y="390" class="cell" fill="#fde68a">0</text><text x="424" y="390" class="cell" fill="#e2e8f0">2</text><text x="508" y="390" class="cell" fill="#e2e8f0">0</text>
+    <text x="172" y="420" class="cell" fill="#22c55e">5</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#94a3b8">2</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+  <g class="st5">
+    <rect x="388" y="372" width="72" height="26" rx="5" fill="#451a03" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="172" y="390" class="cell" fill="#86efac">0</text><text x="256" y="390" class="cell" fill="#e2e8f0">0</text><text x="340" y="390" class="cell" fill="#fde68a">0</text><text x="424" y="390" class="cell" fill="#fde68a">2-&gt;0</text><text x="508" y="390" class="cell" fill="#e2e8f0">0</text>
+    <text x="172" y="420" class="cell" fill="#22c55e">5</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#94a3b8">2</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+  <g class="st6">
+    <rect x="220" y="372" width="72" height="26" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="304" y="372" width="72" height="26" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <rect x="388" y="372" width="72" height="26" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+    <rect x="472" y="372" width="72" height="26" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="172" y="390" class="cell" fill="#86efac">0</text><text x="256" y="390" class="cell" fill="#86efac">0</text><text x="340" y="390" class="cell" fill="#86efac">0</text><text x="424" y="390" class="cell" fill="#86efac">0</text><text x="508" y="390" class="cell" fill="#86efac">0</text>
+    <text x="172" y="420" class="cell" fill="#22c55e">5</text><text x="256" y="420" class="cell" fill="#94a3b8">1</text><text x="340" y="420" class="cell" fill="#94a3b8">2</text><text x="424" y="420" class="cell" fill="#94a3b8">1</text><text x="508" y="420" class="cell" fill="#94a3b8">1</text>
+  </g>
+
+  <!-- Right Panel: Live KPIs & Step Trace -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE STATE &amp; STEP TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">COMPONENTS</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#cbd5e1">5</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">3</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">2</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#f59e0b">1</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#f59e0b">1</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">1</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">MAX TREE DEPTH</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#cbd5e1">0</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">1</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">1 (kept!)</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#f59e0b">2</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#f59e0b">2 -&gt; 1</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">1 (flat!)</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Init 5 singletons (sz=1)</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. unite(0,1); unite(2,3)</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. unite(0,4): sz 2&gt;1 -&gt; 4-&gt;0</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. unite(1,3): root 0 &gt; root 2</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. find(3) Pass 1: 3-&gt;2-&gt;0</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. find(3) Pass 2: p[3] = 0!</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Union by Size + Path Compression = O(alpha(n))</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Pair Merge</text>
+  <rect x="150" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="168" y="464" class="legend">Larger-Root Merge / find() Walk</text>
+  <rect x="404" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="422" y="464" class="legend">Union-by-Size / Compressed Direct Link</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Initialize 5 disjoint elements: every node points to itself (parent[i] = i, size[i] = 1).</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 2/6</text><text x="102" y="494" class="narr">unite(0,1) and unite(2,3) attach 1 -&gt; 0 and 3 -&gt; 2, growing both root sizes from 1 to 2.</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 3/6</text><text x="102" y="494" class="narr">unite(0,4): Union by Size compares sz(0)=2 &gt; sz(4)=1 -&gt; attaches smaller 4 under 0 (depth stays 1!).</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">unite(1,3): calls find(1)=0 (sz=3) and find(3)=2 (sz=2), links smaller root 2 -&gt; 0 (node 3 at depth 2).</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 5/6</text><text x="102" y="494" class="narr">find(3) Pass 1: walks 3 -&gt; 2 -&gt; 0 until parent[x] == x, discovering root = 0!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">find(3) Pass 2: rewires parent[3] directly to root 0 — tree flattens to depth 1 for O(1) future finds!</text></g>
+</svg>

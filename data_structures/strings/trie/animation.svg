@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Trie animation showing prefix reuse when inserting card, O(P) prefix jump for autocomplete, and bottom-up pruning stopping at terminal node r">
+  <defs>
+    <marker id="tr2-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="tr2-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="tr2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ef4444"/>
+    </marker>
+    <filter id="tr2-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .nlbl { font-size: 14px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Trie story:
+       S1: Base {"car", "cat", "dog"}
+       S2: insert("card") Part A: walks existing c -> a -> r (reusing 3 shared nodes!)
+       S3: insert("card") Part B: allocates ONLY 1 new leaf 'd' (is_word=T)
+       S4: autocomplete("ca"): jumps to 'a' in O(2), collects ["car", "card", "cat"]
+       S5: remove("card"): deletes 'd' (cnt=0) and climbs to 'r', STOPPING because r.is_word=true!
+       S6: Clean pruned Trie: "car", "cat", "dog" intact!
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    /* Smooth spawn and prune animation for leaf d */
+    @keyframes leafD {
+      0%, 32%   { opacity: 0; transform: translate(144px, 392px) scale(0.25); }
+      37%, 73%  { opacity: 1; transform: translate(144px, 392px) scale(1); }
+      81%, 100% { opacity: 0; transform: translate(144px, 392px) scale(0.25); }
+    }
+    .node-d { animation: leafD 24s cubic-bezier(0.34, 1.35, 0.64, 1) infinite; }
+
+    @keyframes edgeRD {
+      0%, 32%   { opacity: 0; }
+      36%, 75%  { opacity: 1; }
+      81%, 100% { opacity: 0; }
+    }
+    .e-rd { animation: edgeRD 24s ease-in-out infinite; }
+
+    /* Glowing Cyan Walk Ring for insert("card") */
+    @keyframes walkIns {
+      0%, 16%  { opacity: 0; transform: translate(300px, 130px); }
+      18%      { opacity: 1; transform: translate(300px, 130px); }
+      22%      { opacity: 1; transform: translate(198px, 192px); }
+      26%      { opacity: 1; transform: translate(198px, 258px); }
+      31%      { opacity: 1; transform: translate(144px, 324px); }
+      38%, 47% { opacity: 1; transform: translate(144px, 392px); }
+      50%, 100%{ opacity: 0; transform: translate(144px, 392px); }
+    }
+    .orb-ins { animation: walkIns 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    /* Glowing Red Prune Ring climbing d -> r */
+    @keyframes walkPrune {
+      0%, 66%  { opacity: 0; transform: translate(144px, 392px); }
+      68%      { opacity: 1; transform: translate(144px, 392px); }
+      75%, 81% { opacity: 1; transform: translate(144px, 324px); }
+      84%, 100%{ opacity: 0; transform: translate(144px, 324px); }
+    }
+    .orb-prune { animation: walkPrune 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #38bdf8; }
+      34%, 49% { transform: translateY(76px);  stroke: #38bdf8; }
+      51%, 65% { transform: translateY(114px); stroke: #38bdf8; }
+      67%, 82% { transform: translateY(152px); stroke: #ef4444; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      70%  { stroke-dashoffset: 267; stroke: #ef4444; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Trie (Prefix Tree) — Prefix Reuse, Autocomplete &amp; Safe Pruning</text>
+  <text x="32" y="55" class="sub">Reuses shared prefix nodes on insert, jumps directly to prefix for autocomplete, and stops pruning at terminal words</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">Ops: O(L)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Sorted Prefix</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">PREFIX TREE  (DOUBLE RING = is_word=true,  cnt = WORDS IN SUBTREE)</text>
+
+  <!-- Directed Trie Edges -->
+  <g stroke="#475569" stroke-width="2.2" marker-end="url(#tr2-slate)">
+    <line x1="282" y1="142" x2="216" y2="180"/>
+    <line x1="318" y1="142" x2="394" y2="180"/>
+    <line x1="198" y1="212" x2="198" y2="236"/>
+    <line x1="184" y1="274" x2="158" y2="306"/>
+    <line x1="212" y1="274" x2="238" y2="306"/>
+    <line x1="412" y1="212" x2="412" y2="236"/>
+    <line x1="412" y1="278" x2="412" y2="302"/>
+  </g>
+  <g class="st2" stroke="#38bdf8" stroke-width="3" marker-end="url(#tr2-cyan)">
+    <line x1="282" y1="142" x2="216" y2="180"/><line x1="198" y1="212" x2="198" y2="236"/><line x1="184" y1="274" x2="158" y2="306"/>
+  </g>
+  <g class="st3" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#tr2-cyan)">
+    <line x1="282" y1="142" x2="216" y2="180"/><line x1="198" y1="212" x2="198" y2="236"/><line x1="184" y1="274" x2="158" y2="306"/>
+  </g>
+  <g class="st4" stroke="#38bdf8" stroke-width="3" marker-end="url(#tr2-cyan)">
+    <line x1="282" y1="142" x2="216" y2="180"/><line x1="198" y1="212" x2="198" y2="236"/><line x1="184" y1="274" x2="158" y2="306"/><line x1="212" y1="274" x2="238" y2="306"/>
+  </g>
+
+  <g class="e-rd">
+    <line x1="144" y1="344" x2="144" y2="370" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#tr2-cyan)"/>
+    <g class="st5"><line x1="144" y1="344" x2="144" y2="370" stroke="#ef4444" stroke-width="3" stroke-dasharray="4 3" marker-end="url(#tr2-red)"/></g>
+  </g>
+
+  <!-- Step 2: Explicit Reuse Callout -->
+  <g class="st2">
+    <rect x="308" y="370" width="246" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+    <text x="431" y="388" class="badge" fill="#bae6fd">c ✓ -&gt; a ✓ -&gt; r ✓ (3 nodes reused!)</text>
+  </g>
+  <!-- Step 3: Spawn New Leaf Callout -->
+  <g class="st3">
+    <rect x="176" y="380" width="166" height="24" rx="5" fill="#0c4a6e" stroke="#38bdf8"/>
+    <text x="259" y="396" class="badge" fill="#bae6fd">NEW node 'd' (is_word=T)</text>
+  </g>
+  <!-- Step 4: Autocomplete Subtree Box -->
+  <g class="st4">
+    <rect x="96" y="232" width="204" height="190" rx="14" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="312" y="370" width="242" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+    <text x="433" y="388" class="badge" fill="#bae6fd">DFS: ["car", "card", "cat"]</text>
+  </g>
+
+  <!-- Root & Characters -->
+  <circle cx="300" cy="130" r="20" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/><text x="300" y="135" class="nlbl">*</text>
+  <circle cx="198" cy="192" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="198" y="197" class="nlbl">c</text>
+  <circle cx="198" cy="258" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+  <g class="st2"><circle cx="198" cy="258" r="19" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+  <g class="st4"><circle cx="198" cy="258" r="19" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/></g>
+  <text x="198" y="263" class="nlbl">a</text>
+
+  <!-- Live cnt badge on 'a' -->
+  <g class="st1"><rect x="226" y="248" width="52" height="19" rx="4" fill="#172033" stroke="#475569"/><text x="252" y="261" class="badge" fill="#cbd5e1">cnt:2</text></g>
+  <g class="st2"><rect x="226" y="248" width="58" height="19" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="255" y="261" class="badge" fill="#bae6fd">cnt:2-&gt;3</text></g>
+  <g class="st3"><rect x="226" y="248" width="52" height="19" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="252" y="261" class="badge" fill="#bae6fd">cnt:3</text></g>
+  <g class="st4"><rect x="226" y="248" width="52" height="19" rx="4" fill="#0c4a6e" stroke="#38bdf8"/><text x="252" y="261" class="badge" fill="#bae6fd">cnt:3</text></g>
+  <g class="st5"><rect x="226" y="248" width="58" height="19" rx="4" fill="#450a0a" stroke="#ef4444"/><text x="255" y="261" class="badge" fill="#fca5a5">cnt:3-&gt;2</text></g>
+  <g class="st6"><rect x="226" y="248" width="52" height="19" rx="4" fill="#14532d" stroke="#22c55e"/><text x="252" y="261" class="badge" fill="#86efac">cnt:2</text></g>
+
+  <!-- 'r' ("car") -->
+  <circle cx="144" cy="324" r="20" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+  <circle cx="144" cy="324" r="15" fill="none" stroke="#86efac" stroke-width="1.2"/>
+  <text x="144" y="329" class="nlbl">r</text>
+  <g class="st5">
+    <rect x="22" y="312" width="96" height="23" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="70" y="327" class="badge" fill="#86efac">STOP: is_word=T</text>
+  </g>
+  <g class="st6">
+    <rect x="24" y="313" width="92" height="21" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="70" y="327" class="badge" fill="#86efac">"car" SAFE ✓</text>
+  </g>
+
+  <!-- 't' ("cat") -->
+  <circle cx="252" cy="324" r="20" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+  <circle cx="252" cy="324" r="15" fill="none" stroke="#86efac" stroke-width="1.2"/>
+  <text x="252" y="329" class="nlbl">t</text>
+
+  <!-- 'd' -> 'o' -> 'g' ("dog") -->
+  <circle cx="412" cy="192" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="412" y="197" class="nlbl">d</text>
+  <circle cx="412" cy="258" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="412" y="263" class="nlbl">o</text>
+  <circle cx="412" cy="324" r="20" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+  <circle cx="412" cy="324" r="15" fill="none" stroke="#86efac" stroke-width="1.2"/>
+  <text x="412" y="329" class="nlbl">g</text>
+
+  <!-- Dynamic leaf 'd' -->
+  <g class="node-d">
+    <circle cx="0" cy="0" r="20" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/>
+    <circle cx="0" cy="0" r="15" fill="none" stroke="#bae6fd" stroke-width="1.2"/>
+    <g class="st5"><circle cx="0" cy="0" r="20" fill="#450a0a" stroke="#ef4444" stroke-width="2.4"/></g>
+    <text x="0" y="5" class="nlbl">d</text>
+  </g>
+  <g class="st5">
+    <rect x="176" y="381" width="144" height="22" rx="5" fill="#450a0a" stroke="#ef4444"/>
+    <text x="248" y="396" class="badge" fill="#fca5a5">cnt=0, leaf -&gt; DELETE!</text>
+  </g>
+
+  <g class="orb-ins"   filter="url(#tr2-glow)"><circle cx="0" cy="0" r="24" fill="none" stroke="#38bdf8" stroke-width="3.2"/></g>
+  <g class="orb-prune" filter="url(#tr2-glow)"><circle cx="0" cy="0" r="24" fill="none" stroke="#ef4444" stroke-width="3.2"/></g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE TRIE COUNTERS &amp; TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">TOTAL WORDS</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#cbd5e1">3</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">3 -&gt; 4</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">4</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">4</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#ef4444">4 -&gt; 3</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">3</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">PREFIX("ca")</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#cbd5e1">2</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">2 -&gt; 3</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">3</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#38bdf8">3 hits</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#ef4444">3 -&gt; 2</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="21" font-weight="700" fill="#22c55e">2</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Base: {"car", "cat", "dog"}</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. ins("card"): reuse c-&gt;a-&gt;r</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. Alloc ONLY 1 new node 'd'</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. autocomplete("ca") -&gt; 3 words</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. remove("card"): erase 'd'</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Stop at 'r' ("car" kept!)</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Iterative stack teardown: zero stack overflow!</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <circle cx="36" cy="460" r="6" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/><text x="48" y="464" class="legend">Terminal Word (is_word = true)</text>
+  <rect x="258" y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="276" y="464" class="legend">Shared Prefix Walk / New Node</text>
+  <rect x="492" y="455" width="12" height="10" rx="2" fill="#ef4444"/><text x="510" y="464" class="legend">Pruned Dead Leaf (cnt = 0)</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Base Trie holds {"car", "cat", "dog"}: shared prefix "ca" tracks subtree_words = 2.</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 2/6</text><text x="102" y="494" class="narr">insert("card") follows existing edges c -&gt; a -&gt; r, reusing all 3 nodes and bumping cnt 2 -&gt; 3!</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 3/6</text><text x="102" y="494" class="narr">Only 'd' is missing under 'r' -&gt; allocates 1 single new node and marks d.is_word = true!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 4/6</text><text x="102" y="494" class="narr">autocomplete("ca") jumps to node 'a' in O(2) and runs DFS over ONLY the "ca" subtree!</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#450a0a"/><text x="58" y="494" class="badge" fill="#fca5a5">Step 5/6</text><text x="102" y="494" class="narr">remove("card"): leaf 'd' drops to cnt=0 and is deleted; climbs to 'r', STOPPING at is_word=true!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Cleanly pruned: prefix word "car", sibling "cat", and root all stay 100% intact!</text></g>
+</svg>

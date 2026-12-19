@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step XOR Linked List animation showing how npx=prev XOR next is built, forward XOR decoding, O(1) HEAD and TAIL swap, and live backward XOR decoding proof">
+  <defs>
+    <marker id="xl2-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="xl2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+    <filter id="xl2-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 16px; font-weight: 700; font-family: Consolas, monospace; fill: #f8fafc; text-anchor: middle; }
+    .addr { font-size: 10px; font-family: Consolas, monospace; fill: #94a3b8; text-anchor: middle; }
+    .npx { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; fill: #fde68a; text-anchor: middle; }
+    .badge { font-size: 10px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step XOR List story INCLUDING backward decode proof!
+       S1: How npx is built in each node (prev ^ next)
+       S2: Forward hop 1: 0x00 ^ 0x20 = 0x20 -> move 10 -> 20
+       S3: Forward hop 2: 0x10 ^ 0x20 = 0x30 -> move 20 -> 30
+       S4: Forward hop 3: 0x20 ^ 0x60 = 0x40 -> reach 40 (TAIL)
+       S5: reverse(): HEAD and TAIL physically swap in O(1) (0 npx changes!)
+       S6: PROOF! Backward hop from new HEAD (0x40): 0x00 ^ 0x30 = 0x30 -> moves LEFT to 30!
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    /* Gliding cursor frame: 0x10 -> 0x20 -> 0x30 -> 0x40 -> (reverse) -> 0x30! */
+    @keyframes moveCurr {
+      0%, 15%   { transform: translateX(0px);   stroke: #22c55e; }
+      19%, 31%  { transform: translateX(136px); stroke: #f59e0b; }
+      35%, 48%  { transform: translateX(272px); stroke: #f59e0b; }
+      52%, 65%  { transform: translateX(408px); stroke: #38bdf8; }
+      69%, 81%  { transform: translateX(408px); stroke: #22c55e; }
+      86%, 97%  { transform: translateX(272px); stroke: #22c55e; }
+      100%      { transform: translateX(0px);   stroke: #22c55e; }
+    }
+    .curr-box { animation: moveCurr 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    /* Physical O(1) swap of HEAD and TAIL in Step 5 */
+    @keyframes swapHead {
+      0%, 66%   { transform: translate(0px, 0px); }
+      70%       { transform: translate(204px, -16px); }
+      74%, 97%  { transform: translate(408px, 0px); }
+      100%      { transform: translate(0px, 0px); }
+    }
+    @keyframes swapTail {
+      0%, 66%   { transform: translate(0px, 0px); }
+      70%       { transform: translate(-204px, 12px); }
+      74%, 97%  { transform: translate(-408px, 0px); }
+      100%      { transform: translate(0px, 0px); }
+    }
+    .badge-head { animation: swapHead 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .badge-tail { animation: swapTail 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #f59e0b; }
+      34%, 49% { transform: translateY(76px);  stroke: #f59e0b; }
+      51%, 65% { transform: translateY(114px); stroke: #38bdf8; }
+      67%, 82% { transform: translateY(152px); stroke: #22c55e; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      55%  { stroke-dashoffset: 400; stroke: #f59e0b; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">XOR Doubly-Linked List — Address Decoding &amp; O(1) Reverse Proof</text>
+  <text x="32" y="55" class="sub">Each node packs both links into npx = prev ^ next; watch forward decode, swap(HEAD, TAIL), and backward decode!</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">1 ptr / node</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Reverse: O(1)</text>
+
+  <!-- Left Panel -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">MEMORY LAYOUT  (npx = prev_addr ^ next_addr)</text>
+
+  <!-- Physically Swapping HEAD & TAIL -->
+  <g class="badge-head">
+    <rect x="64" y="124" width="64" height="22" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="96" y="139" class="badge" fill="#86efac">HEAD</text>
+  </g>
+  <g class="badge-tail">
+    <rect x="472" y="124" width="64" height="22" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+    <text x="504" y="139" class="badge" fill="#bae6fd">TAIL</text>
+  </g>
+
+  <!-- Connectors -->
+  <g stroke="#475569" stroke-width="2.2" stroke-dasharray="5 3">
+    <line x1="146" y1="224" x2="182" y2="224"/>
+    <line x1="282" y1="224" x2="318" y2="224"/>
+    <line x1="418" y1="224" x2="454" y2="224"/>
+  </g>
+  <g class="st2"><line x1="146" y1="224" x2="180" y2="224" stroke="#38bdf8" stroke-width="3" marker-end="url(#xl2-cyan)"/></g>
+  <g class="st3"><line x1="282" y1="224" x2="316" y2="224" stroke="#38bdf8" stroke-width="3" marker-end="url(#xl2-cyan)"/></g>
+  <g class="st4"><line x1="418" y1="224" x2="452" y2="224" stroke="#38bdf8" stroke-width="3" marker-end="url(#xl2-cyan)"/></g>
+  <g class="st6"><line x1="454" y1="224" x2="420" y2="224" stroke="#22c55e" stroke-width="3.4" marker-end="url(#xl2-green)"/></g>
+
+  <!-- 4 Nodes showing explicit prev^next construction -->
+  <text x="96"  y="168" class="addr">addr: 0x10</text>
+  <rect x="46"  y="174" width="100" height="98" rx="9" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <line x1="46" y1="224" x2="146" y2="224" stroke="#334155" stroke-width="1.4"/>
+  <text x="96"  y="207" class="val">10</text>
+  <text x="96"  y="244" class="addr">0x00 ^ 0x20</text>
+  <text x="96"  y="262" class="npx">npx = 0x20</text>
+
+  <text x="232" y="168" class="addr">addr: 0x20</text>
+  <rect x="182" y="174" width="100" height="98" rx="9" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <line x1="182" y1="224" x2="282" y2="224" stroke="#334155" stroke-width="1.4"/>
+  <text x="232" y="207" class="val">20</text>
+  <text x="232" y="244" class="addr">0x10 ^ 0x30</text>
+  <text x="232" y="262" class="npx">npx = 0x20</text>
+
+  <text x="368" y="168" class="addr">addr: 0x30</text>
+  <rect x="318" y="174" width="100" height="98" rx="9" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <line x1="318" y1="224" x2="418" y2="224" stroke="#334155" stroke-width="1.4"/>
+  <text x="368" y="207" class="val">30</text>
+  <text x="368" y="244" class="addr">0x20 ^ 0x40</text>
+  <text x="368" y="262" class="npx">npx = 0x60</text>
+
+  <text x="504" y="168" class="addr">addr: 0x40</text>
+  <rect x="454" y="174" width="100" height="98" rx="9" fill="#172033" stroke="#475569" stroke-width="1.8"/>
+  <line x1="454" y1="224" x2="554" y2="224" stroke="#334155" stroke-width="1.4"/>
+  <text x="504" y="207" class="val">40</text>
+  <text x="504" y="244" class="addr">0x30 ^ 0x00</text>
+  <text x="504" y="262" class="npx">npx = 0x30</text>
+
+  <rect x="43" y="171" width="106" height="104" rx="10" fill="none" stroke-width="3" filter="url(#xl2-glow)" class="curr-box"/>
+
+  <!-- Live XOR Decoder Box -->
+  <rect x="46" y="302" width="508" height="118" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="64" y="324" class="sec">LIVE XOR ADDRESS DECODER  (next = prev ^ curr.npx)</text>
+
+  <g class="st1">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#86efac">Each node XORs its two neighbor addresses into 1 field!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#94a3b8">Because A ^ (A ^ B) = B, knowing prev unlocks next in either direction!</text>
+  </g>
+  <g class="st2">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#fde68a">0x00  ^  0x20  =  0x20  -&gt;  step to node 20!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#bae6fd">prev = 0x10,  curr = 0x20</text>
+  </g>
+  <g class="st3">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#fde68a">0x10  ^  (0x10 ^ 0x30)  =  0x30  -&gt;  node 30!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#bae6fd">Self-inverse XOR cancels prev (0x10) leaving exact next (0x30)!</text>
+  </g>
+  <g class="st4">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#38bdf8">0x20  ^  0x60  =  0x40  -&gt;  reach TAIL node 40!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#bae6fd">Next hop: 0x30 ^ 0x30 = 0x00 (nullptr -&gt; end of list!)</text>
+  </g>
+  <g class="st5">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#86efac">reverse():  std::swap(HEAD, TAIL)  in O(1)!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#86efac">HEAD is now 0x40, TAIL is 0x10 — ZERO npx fields changed!</text>
+  </g>
+  <g class="st6">
+    <text x="300" y="362" text-anchor="middle" class="mono" font-size="16.5" font-weight="700" fill="#86efac">PROOF: 0x00 ^ npx(40)=0x30 -&gt; steps LEFT to 30!</text>
+    <text x="300" y="394" text-anchor="middle" class="mono" font-size="12" fill="#86efac">Next: 0x40 ^ 0x60 = 0x20 (20) -&gt; 0x30 ^ 0x20 = 0x10 (10)! Reversed!</text>
+  </g>
+
+  <!-- Right Panel -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE CURSOR REGISTERS &amp; TRACE</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">PREV -&gt; CURR</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#86efac">0x00 -&gt; 0x10</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#fde68a">0x10 -&gt; 0x20</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#fde68a">0x20 -&gt; 0x30</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#38bdf8">0x30 -&gt; 0x40</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#22c55e">0x00 -&gt; 0x40</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="15.5" font-weight="700" fill="#22c55e">0x40 -&gt; 0x30</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">DIRECTION</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#38bdf8">INIT</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#f59e0b">FWD -&gt;</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#f59e0b">FWD -&gt;</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#38bdf8">FWD -&gt;</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#22c55e">SWAP O(1)!</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#22c55e">&lt;- REV OK!</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. Store npx = prev ^ next</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. 0x00 ^ 0x20 = 0x20 (val 20)</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. 0x10 ^ 0x20 = 0x30 (val 30)</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. 0x20 ^ 0x60 = 0x40 (val 40)</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. reverse(): swap(HEAD, TAIL)</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. 0x00 ^ 0x30 = 0x30 (40-&gt;30!)</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">C++23 std::bidirectional_iterator + safe uintptr_t</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="48"  y="464" class="legend">HEAD Endpoint / Reversed Traversal</text>
+  <rect x="292" y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="310" y="464" class="legend">TAIL Endpoint / Forward Jump</text>
+  <rect x="520" y="455" width="12" height="10" rx="2" fill="#f59e0b"/><text x="538" y="464" class="legend">Active XOR Decode Step</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 1/6</text><text x="102" y="494" class="narr">Every node stores ONE link field: npx = prev_addr ^ next_addr (saving 50% pointer memory).</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 2/6</text><text x="102" y="494" class="narr">Start at HEAD (0x10) with prev=0x00: next = 0x00 ^ 0x20 = 0x20 -&gt; advance to node 20.</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 3/6</text><text x="102" y="494" class="narr">At 0x20: 0x10 ^ (0x10 ^ 0x30) = 0x30 — self-inverse XOR cancels prev and unlocks node 30!</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 4/6</text><text x="102" y="494" class="narr">At 0x30: 0x20 ^ 0x60 = 0x40 -&gt; reaches TAIL node 40 (next 0x30 ^ 0x30 = 0x00 ends list).</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 5/6</text><text x="102" y="494" class="narr">reverse() simply swaps HEAD &amp; TAIL in O(1) — zero node links modified!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Proof: starting at new HEAD (0x40), 0x00 ^ 0x30 = 0x30 decodes LEFT to 30 -&gt; [40, 30, 20, 10]!</text></g>
+</svg>

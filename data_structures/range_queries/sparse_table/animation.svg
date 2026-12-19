@@ -1,0 +1,290 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Step-by-step Sparse Table animation showing DP construction of length-2 and length-4 minimum blocks followed by O(1) overlapping-block RMQ">
+  <defs>
+    <marker id="sp-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="sp-purp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a855f7"/>
+    </marker>
+    <marker id="sp-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; }
+    .title { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .sec { font-size: 11px; font-weight: 700; fill: #94a3b8; letter-spacing: 0.7px; }
+    .val { font-size: 13.5px; font-weight: 700; fill: #f8fafc; text-anchor: middle; font-family: Consolas, monospace; }
+    .idx { font-size: 10px; fill: #94a3b8; text-anchor: middle; font-family: Consolas, monospace; }
+    .badge { font-size: 10.5px; font-weight: 700; font-family: Consolas, monospace; text-anchor: middle; }
+    .code { font-size: 11.5px; font-family: Consolas, monospace; fill: #cbd5e1; }
+    .legend { font-size: 11px; fill: #cbd5e1; }
+    .narr { font-size: 12px; fill: #e2e8f0; }
+
+    /* 24s comfortable 6-step Sparse Table build + query cycle:
+       S1: k=0 (span 1) copies raw array A[0..7]
+       S2: k=1 (span 2) combines adjacent pairs: e.g., T[1][1]=min(2,3)=2, T[1][3]=min(0,5)=0
+       S3: k=2 (span 4) combines two k=1 blocks: T[2][1]=min(T[1][1]=2, T[1][3]=0)=0
+       S4: query(1, 6): len=6 -> k = floor(log2(6)) = 2 (span 2^2 = 4)
+       S5: Slide Left [1..4] (T[2][1]=0) and Right [3..6] (T[2][3]=0) showing harmless overlap [3..4]
+       S6: Dedicated Answer Box: min(0, 0) = 0 in exact O(1) (2 lookups)!
+    */
+    @keyframes s1 { 0%, 16.5% { opacity: 1; } 16.7%, 100% { opacity: 0; } }
+    @keyframes s2 { 0%, 16.5% { opacity: 0; } 16.7%, 33.1% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+    @keyframes s3 { 0%, 33.1% { opacity: 0; } 33.3%, 49.8% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+    @keyframes s4 { 0%, 49.8% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.7%, 100% { opacity: 0; } }
+    @keyframes s5 { 0%, 66.5% { opacity: 0; } 66.7%, 83.1% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+    @keyframes s6 { 0%, 83.1% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+    .st1 { animation: s1 24s linear infinite; }
+    .st2 { animation: s2 24s linear infinite; }
+    .st3 { animation: s3 24s linear infinite; }
+    .st4 { animation: s4 24s linear infinite; }
+    .st5 { animation: s5 24s linear infinite; }
+    .st6 { animation: s6 24s linear infinite; }
+
+    @keyframes r1Vis { 0%, 15% { opacity: 0.18; } 19%, 100% { opacity: 1; } }
+    @keyframes r2Vis { 0%, 32% { opacity: 0.18; } 36%, 100% { opacity: 1; } }
+    .dp-r1 { animation: r1Vis 24s ease-out infinite; }
+    .dp-r2 { animation: r2Vis 24s ease-out infinite; }
+
+    @keyframes slideL {
+      0%, 65%  { opacity: 0; transform: translateX(-60px); }
+      70%, 98% { opacity: 1; transform: translateX(0px); }
+      100%     { opacity: 0; transform: translateX(-60px); }
+    }
+    @keyframes slideR {
+      0%, 67%  { opacity: 0; transform: translateX(60px); }
+      72%, 98% { opacity: 1; transform: translateX(0px); }
+      100%     { opacity: 0; transform: translateX(60px); }
+    }
+    .blk-l { animation: slideL 24s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .blk-r { animation: slideR 24s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+    @keyframes hlBar {
+      0%, 15%  { transform: translateY(0px);   stroke: #64748b; }
+      17%, 32% { transform: translateY(38px);  stroke: #38bdf8; }
+      34%, 49% { transform: translateY(76px);  stroke: #22c55e; }
+      51%, 65% { transform: translateY(114px); stroke: #f59e0b; }
+      67%, 82% { transform: translateY(152px); stroke: #a855f7; }
+      84%, 98% { transform: translateY(190px); stroke: #22c55e; }
+      100%     { transform: translateY(0px);   stroke: #64748b; }
+    }
+    .trace-hl { animation: hlBar 24s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+    @keyframes prog {
+      0%   { stroke-dashoffset: 892; stroke: #38bdf8; }
+      65%  { stroke-dashoffset: 312; stroke: #a855f7; }
+      100% { stroke-dashoffset: 0;   stroke: #22c55e; }
+    }
+    .prog-bar { animation: prog 24s linear infinite; }
+  </style>
+
+  <rect x="2" y="2" width="956" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <rect x="16" y="14" width="928" height="52" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">Sparse Table — DP Block Build &amp; O(1) Overlapping RMQ</text>
+  <text x="32" y="55" class="sub">Each DP row doubles block length (1 -&gt; 2 -&gt; 4); any range [L, R] is covered by 2 overlapping 2^k blocks in O(1)</text>
+  <rect x="698" y="26" width="116" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="756" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#bae6fd">O(n log n)</text>
+  <rect x="822" y="26" width="108" height="28" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="1"/>
+  <text x="876" y="44" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#86efac">Query: O(1)</text>
+
+  <!-- Left Panel: DP Table + Real Derivation Callouts + Query Blocks -->
+  <rect x="16" y="76" width="572" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="98" class="sec">PRECOMPUTED TABLE[k][i]  (MINIMUM OF SPAN 2^k STARTING AT i)</text>
+
+  <g class="idx">
+    <text x="113" y="120">i=0</text><text x="175" y="120">i=1</text><text x="237" y="120">i=2</text><text x="299" y="120">i=3</text>
+    <text x="361" y="120">i=4</text><text x="423" y="120">i=5</text><text x="485" y="120">i=6</text><text x="547" y="120">i=7</text>
+  </g>
+
+  <!-- Row k=0 (span=1) -->
+  <text x="30" y="148" class="mono" font-size="10.5" font-weight="700" fill="#38bdf8">k=0 (1)</text>
+  <g fill="#172033" stroke="#334155" stroke-width="1.4">
+    <rect x="86"  y="128" width="54" height="32" rx="5"/><rect x="148" y="128" width="54" height="32" rx="5"/>
+    <rect x="210" y="128" width="54" height="32" rx="5"/><rect x="272" y="128" width="54" height="32" rx="5"/>
+    <rect x="334" y="128" width="54" height="32" rx="5"/><rect x="396" y="128" width="54" height="32" rx="5"/>
+    <rect x="458" y="128" width="54" height="32" rx="5"/><rect x="520" y="128" width="54" height="32" rx="5"/>
+  </g>
+  <!-- Step 2 pair highlights on k=0 -->
+  <g class="st2">
+    <rect x="148" y="128" width="54" height="32" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="210" y="128" width="54" height="32" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="272" y="128" width="54" height="32" rx="5" fill="#3b0764" stroke="#a855f7" stroke-width="2"/>
+    <rect x="334" y="128" width="54" height="32" rx="5" fill="#3b0764" stroke="#a855f7" stroke-width="2"/>
+  </g>
+  <text x="113" y="149" class="val">7</text><text x="175" y="149" class="val">2</text><text x="237" y="149" class="val">3</text><text x="299" y="149" class="val">0</text>
+  <text x="361" y="149" class="val">5</text><text x="423" y="149" class="val">10</text><text x="485" y="149" class="val">3</text><text x="547" y="149" class="val">12</text>
+
+  <!-- Row k=1 (span=2) -->
+  <g class="dp-r1">
+    <text x="30" y="190" class="mono" font-size="10.5" font-weight="700" fill="#a855f7">k=1 (2)</text>
+    <g fill="#172033" stroke="#334155" stroke-width="1.4">
+      <rect x="86"  y="170" width="54" height="32" rx="5"/><rect x="148" y="170" width="54" height="32" rx="5"/>
+      <rect x="210" y="170" width="54" height="32" rx="5"/><rect x="272" y="170" width="54" height="32" rx="5"/>
+      <rect x="334" y="170" width="54" height="32" rx="5"/><rect x="396" y="170" width="54" height="32" rx="5"/>
+      <rect x="458" y="170" width="54" height="32" rx="5"/>
+    </g>
+    <g class="st2">
+      <rect x="148" y="170" width="54" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+      <rect x="272" y="170" width="54" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2.2"/>
+    </g>
+    <g class="st3">
+      <rect x="148" y="170" width="54" height="32" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="272" y="170" width="54" height="32" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>
+    </g>
+    <text x="113" y="191" class="val">2</text><text x="175" y="191" class="val">2</text><text x="237" y="191" class="val">0</text><text x="299" y="191" class="val">0</text>
+    <text x="361" y="191" class="val">5</text><text x="423" y="191" class="val">3</text><text x="485" y="191" class="val">3</text>
+  </g>
+
+  <!-- Row k=2 (span=4) -->
+  <g class="dp-r2">
+    <text x="30" y="232" class="mono" font-size="10.5" font-weight="700" fill="#f59e0b">k=2 (4)</text>
+    <g fill="#172033" stroke="#334155" stroke-width="1.4">
+      <rect x="86"  y="212" width="54" height="32" rx="5"/><rect x="148" y="212" width="54" height="32" rx="5"/>
+      <rect x="210" y="212" width="54" height="32" rx="5"/><rect x="272" y="212" width="54" height="32" rx="5"/>
+      <rect x="334" y="212" width="54" height="32" rx="5"/>
+    </g>
+    <g class="st3"><rect x="148" y="212" width="54" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/></g>
+    <g class="st5">
+      <rect x="148" y="212" width="54" height="32" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4"/>
+      <rect x="272" y="212" width="54" height="32" rx="5" fill="#3b0764" stroke="#a855f7" stroke-width="2.4"/>
+    </g>
+    <g class="st6">
+      <rect x="148" y="212" width="54" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/>
+      <rect x="272" y="212" width="54" height="32" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="2.4"/>
+    </g>
+    <text x="113" y="233" class="val">0</text><text x="175" y="233" class="val">0</text><text x="237" y="233" class="val">0</text>
+    <text x="299" y="233" class="val">0</text><text x="361" y="233" class="val">3</text>
+  </g>
+
+  <!-- Interactive Work Area Below Table (y=260..432) -->
+  <line x1="28" y1="258" x2="574" y2="258" stroke="#1e293b" stroke-width="1.4"/>
+
+  <!-- Steps 1..3: Build Derivation Cards -->
+  <g class="st1">
+    <rect x="64" y="302" width="472" height="72" rx="9" fill="#111827" stroke="#334155"/>
+    <text x="300" y="330" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#38bdf8">Row k=0: Every length-1 block is just A[i]</text>
+    <text x="300" y="356" text-anchor="middle" class="mono" font-size="12" fill="#94a3b8">T[0][i] = A[i] for i = 0..7   (span = 2^0 = 1)</text>
+  </g>
+  <g class="st2">
+    <rect x="64" y="294" width="472" height="90" rx="9" fill="#111827" stroke="#38bdf8"/>
+    <text x="300" y="320" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#bae6fd">Row k=1 (span 2): combine two adjacent length-1 cells!</text>
+    <text x="300" y="346" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#86efac">T[1][1] = min(T[0][1]=2, T[0][2]=3) = 2   ([1..2])</text>
+    <text x="300" y="368" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#e9d5ff">T[1][3] = min(T[0][3]=0, T[0][4]=5) = 0   ([3..4])</text>
+  </g>
+  <g class="st3">
+    <rect x="64" y="294" width="472" height="90" rx="9" fill="#111827" stroke="#22c55e"/>
+    <text x="300" y="320" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#86efac">Row k=2 (span 4): combine two length-2 blocks!</text>
+    <text x="300" y="348" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#bae6fd">T[2][1] = min( T[1][1]=2,  T[1][3]=0 ) = 0</text>
+    <text x="300" y="370" text-anchor="middle" class="mono" font-size="11.5" fill="#94a3b8">Covers [1..2] + [3..4] = [1..4] in O(1) during build!</text>
+  </g>
+
+  <!-- Step 4: Target Range Selection & k Computation -->
+  <g class="st4">
+    <text x="30" y="302" class="sec">QUERY(1,6)</text>
+    <rect x="148" y="282" width="364" height="32" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="2"/>
+    <text x="330" y="303" class="mono" font-size="12.5" font-weight="700" fill="#fde68a" text-anchor="middle">Target [1..6] = {2, 3, 0, 5, 10, 3}  (len = 6)</text>
+    <rect x="96" y="334" width="420" height="72" rx="8" fill="#111827" stroke="#f59e0b"/>
+    <text x="306" y="362" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#fde68a">Pick largest power of 2 &lt;= len (6):</text>
+    <text x="306" y="388" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#bae6fd">k = bit_width(6) - 1 = 2  -&gt;  block span = 2^2 = 4</text>
+  </g>
+
+  <!-- Steps 5 & 6: Overlapping Blocks Sliding onto [1..6] -->
+  <g class="st5">
+    <text x="30" y="302" class="sec">QUERY(1,6)</text>
+    <text x="30" y="318" class="mono" font-size="10" fill="#94a3b8">k=2, span=4</text>
+  </g>
+  <g class="st6">
+    <text x="30" y="302" class="sec">QUERY(1,6)</text>
+    <text x="30" y="318" class="mono" font-size="10" fill="#94a3b8">k=2, span=4</text>
+  </g>
+
+  <!-- Vertical lookup lines behind Target Range -->
+  <g class="blk-l"><line x1="175" y1="246" x2="175" y2="326" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#sp-cyan)"/></g>
+  <g class="blk-r"><line x1="299" y1="246" x2="299" y2="366" stroke="#a855f7" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#sp-purp)"/></g>
+
+  <g class="st5">
+    <rect x="148" y="282" width="364" height="28" rx="6" fill="#172033" stroke="#475569" stroke-width="1.5"/>
+    <text x="330" y="300" class="mono" font-size="11.5" font-weight="700" fill="#cbd5e1" text-anchor="middle">Target [1..6] = {2, 3, 0, 5, 10, 3}</text>
+  </g>
+  <g class="st6">
+    <rect x="148" y="282" width="364" height="28" rx="6" fill="#172033" stroke="#22c55e" stroke-width="1.6"/>
+    <text x="330" y="300" class="mono" font-size="11.5" font-weight="700" fill="#86efac" text-anchor="middle">Target [1..6] = {2, 3, 0, 5, 10, 3}</text>
+  </g>
+
+  <g class="blk-l">
+    <rect x="148" y="328" width="240" height="28" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>
+    <text x="268" y="346" class="mono" font-size="12" font-weight="700" fill="#bae6fd" text-anchor="middle">Left T[2][1] = [1..4] -&gt; min 0</text>
+  </g>
+  <g class="blk-r">
+    <rect x="272" y="366" width="240" height="28" rx="6" fill="#3b0764" stroke="#a855f7" stroke-width="2.2"/>
+    <text x="392" y="384" class="mono" font-size="12" font-weight="700" fill="#e9d5ff" text-anchor="middle">Right T[2][3] = [3..6] -&gt; min 0</text>
+  </g>
+  <g class="st5">
+    <rect x="272" y="326" width="116" height="70" rx="5" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <rect x="164" y="404" width="332" height="24" rx="5" fill="#14532d" stroke="#22c55e"/>
+    <text x="330" y="420" class="badge" fill="#86efac">Overlap [3..4] harmless: min(x, x) = x!</text>
+  </g>
+  <g class="st6">
+    <rect x="148" y="404" width="364" height="26" rx="6" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+    <text x="330" y="421" class="mono" font-size="13" font-weight="700" fill="#86efac" text-anchor="middle">ans = min(T[2][1], T[2][3]) = min(0, 0) = 0!</text>
+  </g>
+
+  <!-- Right Panel: Live Registers & Trace -->
+  <rect x="600" y="76" width="344" height="366" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="616" y="98" class="sec">LIVE BUILD &amp; QUERY REGISTERS</text>
+
+  <rect x="616" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="691" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">ACTIVE ROW / SPAN</text>
+  <g class="st1"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#38bdf8">k=0 (span 1)</text></g>
+  <g class="st2"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#a855f7">k=1 (span 2)</text></g>
+  <g class="st3"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#22c55e">k=2 (span 4)</text></g>
+  <g class="st4"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#f59e0b">len=6 -&gt; k=2</text></g>
+  <g class="st5"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#a855f7">[1..4]+[3..6]</text></g>
+  <g class="st6"><text x="691" y="152" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#22c55e">2 lookups!</text></g>
+
+  <rect x="778" y="110" width="150" height="54" rx="8" fill="#172033" stroke="#334155"/>
+  <text x="853" y="126" text-anchor="middle" class="mono" font-size="9.5" fill="#94a3b8">RMQ(1, 6)</text>
+  <g class="st1"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#64748b">building...</text></g>
+  <g class="st2"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#38bdf8">building...</text></g>
+  <g class="st3"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">table ready</text></g>
+  <g class="st4"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#f59e0b">span = 4</text></g>
+  <g class="st5"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#a855f7">min(0, 0)</text></g>
+  <g class="st6"><text x="853" y="152" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#22c55e">= 0  O(1)!</text></g>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="196" class="code">1. k=0: copy A[0..7] (span 1)</text>
+  <rect x="616" y="214" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="234" class="code">2. k=1: min of adjacent pairs</text>
+  <rect x="616" y="252" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="272" class="code">3. k=2: min of two span-2s</text>
+  <rect x="616" y="290" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="310" class="code">4. query(1,6): len=6 -&gt; k=2</text>
+  <rect x="616" y="328" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="348" class="code">5. Cover [1..6] = [1..4]+[3..6]</text>
+  <rect x="616" y="366" width="312" height="32" rx="6" fill="#172033" stroke="#1e293b"/><text x="628" y="386" class="code">6. Return min(0, 0) = 0 in O(1)</text>
+
+  <rect x="616" y="176" width="312" height="32" rx="6" fill="none" stroke-width="2.2" class="trace-hl"/>
+
+  <rect x="616" y="406" width="312" height="26" rx="6" fill="#111827" stroke="#334155"/>
+  <text x="772" y="423" text-anchor="middle" class="mono" font-size="10.5" fill="#86efac">Works for idempotent ops: min, max, gcd, AND, OR</text>
+
+  <!-- Legend -->
+  <rect x="16" y="448" width="928" height="24" rx="6" fill="#0f172a"/>
+  <rect x="30"  y="455" width="12" height="10" rx="2" fill="#38bdf8"/><text x="48"  y="464" class="legend">Left 2^k Block [L, L+2^k-1]</text>
+  <rect x="242" y="455" width="12" height="10" rx="2" fill="#a855f7"/><text x="260" y="464" class="legend">Right 2^k Block [R-2^k+1, R]</text>
+  <rect x="466" y="455" width="12" height="10" rx="2" fill="#22c55e"/><text x="484" y="464" class="legend">Built Cell / Idempotent Overlap</text>
+
+  <!-- Bottom Narration -->
+  <rect x="16" y="476" width="928" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="34" y1="504" x2="926" y2="504" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="892" class="prog-bar"/>
+
+  <g class="st1"><rect x="24" y="481" width="68" height="18" rx="4" fill="#1e293b"/><text x="58" y="494" class="badge" fill="#cbd5e1">Step 1/6</text><text x="102" y="494" class="narr">Row k=0 copies the static input array A[0..7] directly (each cell covers span 2^0 = 1).</text></g>
+  <g class="st2"><rect x="24" y="481" width="68" height="18" rx="4" fill="#0c4a6e"/><text x="58" y="494" class="badge" fill="#38bdf8">Step 2/6</text><text x="102" y="494" class="narr">Row k=1 takes the min of adjacent pairs: T[1][1] = min(2,3) = 2 and T[1][3] = min(0,5) = 0.</text></g>
+  <g class="st3"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 3/6</text><text x="102" y="494" class="narr">Row k=2 merges two length-2 blocks: T[2][1] = min(T[1][1]=2, T[1][3]=0) = 0 for [1..4].</text></g>
+  <g class="st4"><rect x="24" y="481" width="68" height="18" rx="4" fill="#451a03"/><text x="58" y="494" class="badge" fill="#fde68a">Step 4/6</text><text x="102" y="494" class="narr">query(1, 6) has length 6: choose k = floor(log2(6)) = 2 so two span-4 blocks cover [1..6].</text></g>
+  <g class="st5"><rect x="24" y="481" width="68" height="18" rx="4" fill="#3b0764"/><text x="58" y="494" class="badge" fill="#e9d5ff">Step 5/6</text><text x="102" y="494" class="narr">Slide Left [1..4] (T[2][1]=0) &amp; Right [3..6] (T[2][3]=0): overlap [3..4] doesn't affect min!</text></g>
+  <g class="st6"><rect x="24" y="481" width="68" height="18" rx="4" fill="#14532d"/><text x="58" y="494" class="badge" fill="#86efac">Step 6/6</text><text x="102" y="494" class="narr">Answer = min(T[2][1], T[2][3]) = min(0, 0) = 0 in exact O(1) — just 2 array reads!</text></g>
+</svg>
